@@ -20,9 +20,13 @@ FRONTEND_DIR   := apps/frontend
 help: ## Show available commands
 	@powershell -NoProfile -Command "Get-Content $(MAKEFILE_LIST) | Select-String '^[a-zA-Z_-]+:.*?## .*$$' | ForEach-Object { $$parts = $$_ -split ':.*?## ', 2; Write-Host ('  {0,-20} {1}' -f $$parts[0], $$parts[1]) }"
 
+.PHONY: ensure-env
+ensure-env: ## Create .env from .env.example if missing
+	@powershell -NoProfile -Command "if (!(Test-Path '.env')) { Copy-Item '.env.example' '.env'; Write-Host 'Created .env from .env.example' }"
+
 # --- Backend ------------------------------------------------------------------
 .PHONY: back-up
-back-up: ## Build and start backend in background
+back-up: ensure-env ## Build and start backend in background
 	$(DC_BACK) up --build -d
 
 .PHONY: back-down
@@ -51,7 +55,7 @@ front-install: ## Install frontend dependencies (npm ci)
 	npm --prefix $(FRONTEND_DIR) ci
 
 .PHONY: front-up
-front-up: ## Start frontend dev server (npm)
+front-up: ensure-env ## Start frontend dev server (npm)
 	npm --prefix $(FRONTEND_DIR) run dev
 
 .PHONY: front-dev
@@ -67,7 +71,7 @@ front-preview: ## Preview frontend production build (npm)
 
 # --- All (Docker: backend + db + adminer + nginx + frontend image) -------------
 .PHONY: up
-up: ## Build and start everything (full Docker stack)
+up: ensure-env ## Build and start everything (full Docker stack)
 	$(DC_ALL) up --build -d
 
 .PHONY: down
