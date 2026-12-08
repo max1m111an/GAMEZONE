@@ -41,7 +41,7 @@ COPY --from=frontend_build /app/dist /usr/share/nginx/html
 EXPOSE 80
 
 # --- Infrastructure images ---------------------------------------------------
-FROM mariadb:latest AS database
+FROM postgres:17-alpine AS database
 
 FROM adminer:latest AS adminer
 

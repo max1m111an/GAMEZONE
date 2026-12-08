@@ -13,11 +13,11 @@ load_dotenv()
 
 
 DB_HOST = getenv("DB_HOST", "localhost")
-DB_PORT = getenv("DB_PORT", "3306")
+DB_PORT = getenv("DB_PORT", "5432")
 DB_NAME = getenv("DB_NAME", "mydb")
 DB_USER = getenv("DB_USER", "admin")
 DB_PASS = getenv("DB_PASS", "")
-DB_SCHEME = getenv("DB_SCHEME", "mysql+aiomysql")
+DB_SCHEME = getenv("DB_SCHEME", "postgresql+asyncpg")
 
 DATABASE_URL = URL.create(
     DB_SCHEME,

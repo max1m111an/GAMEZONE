@@ -1,10 +1,10 @@
-﻿# fastapi_react_service
+# fastapi_react_service
 
-Template repository for a full-stack service: **FastAPI + React + MariaDB + Nginx**, fully wired for Docker Compose.
+Template repository for a full-stack service: **FastAPI + React + PostgreSQL + Nginx**, fully wired for Docker Compose.
 
-- **Backend** — FastAPI (async SQLAlchemy + aiomysql) served by Uvicorn.
+- **Backend** — FastAPI (async SQLAlchemy + asyncpg) served by Uvicorn.
 - **Frontend** — React (built with Vite) served as static files by Nginx.
-- **Database** — MariaDB with automatic schema creation on startup.
+- **Database** — PostgreSQL with automatic schema creation on startup.
 - **Nginx** — single entry point: proxies `/api`, `/docs`, `/openapi.json` to the backend and `/` to the frontend.
 - **Adminer** — lightweight DB web UI.
 
@@ -55,7 +55,7 @@ The Vite dev server proxies `/api`, `/docs`, `/openapi.json`, `/hello` to `http:
 | `nginx`    | `nginx`    | `Dockerfile` → `nginx` | `80`                  | Entry point: static frontend + API reverse proxy |
 | `frontend` | `frontend` | `Dockerfile` → `frontend` | `${FRONTEND_PORT:-3000}` → 80 | React build served by Nginx          |
 | `fastapi`  | `fastapi`  | `Dockerfile` → `fastapi`  | `${APP_PORT:-8080}`   | Uvicorn running `apps/backend/main.py`        |
-| `database` | `database` | `Dockerfile` → `database` | `${DB_PORT:-3306}`  | MariaDB, schema created from SQLAlchemy models |
+| `database` | `database` | `Dockerfile` → `database` | `${DB_PORT:-5432}`  | PostgreSQL, schema created from SQLAlchemy models |
 | `adminer`  | `adminer`  | `Dockerfile` → `adminer`  | `${ADMINER_PORT:-8081}` | Database web UI                           |
 
 Useful URLs:
@@ -66,7 +66,7 @@ Useful URLs:
 | <http://localhost/docs>          | Swagger UI                     |
 | <http://localhost/redoc>         | ReDoc                          |
 | <http://localhost/openapi.json>  | OpenAPI schema                 |
-| <http://localhost:8081/>         | Adminer (system: `MySQL`, server: `database`) |
+| <http://localhost:8081/>         | Adminer (system: `PostgreSQL`, server: `database`, user: `admin`, db: `mydb`) |
 | <http://localhost:3000/>         | Frontend container directly    |
 
 Compose profiles are split into separate files:
@@ -104,12 +104,12 @@ All variables live in `.env` (see `.env.example`).
 | Variable               | Default              | Used by            | Description                              |
 | ---------------------- | -------------------- | ------------------ | ---------------------------------------- |
 | `DB_HOST`              | `localhost`          | backend            | DB host (set to `database` inside Docker) |
-| `DB_PORT`              | `3306`               | backend, database  | DB port (container port is always `3306`) |
+| `DB_PORT`              | `5432`               | backend, database  | DB port (container port is always `5432`) |
 | `DB_NAME`              | `mydb`               | backend, database  | Database name                            |
 | `DB_USER`              | `admin`              | backend, database  | Database user                            |
 | `DB_PASS`              | `pass`               | backend, database  | Database password                        |
-| `DB_SCHEME`            | `mysql+aiomysql`     | backend            | SQLAlchemy async driver                  |
-| `MARIADB_ROOT_PASSWORD`| `12345`              | database           | MariaDB root password                    |
+| `DB_SCHEME`            | `postgresql+asyncpg` | backend            | SQLAlchemy async driver                  |
+| `DB_PASS`              | database             | PostgreSQL password (mapped to `POSTGRES_PASSWORD`) |
 | `APP_PORT`             | `8080`               | fastapi            | Uvicorn port (build arg)                 |
 | `ADMINER_PORT`         | `8081`               | adminer            | Adminer host port                        |
 | `FRONTEND_PORT`        | `3000`               | frontend           | Frontend host port                       |
@@ -169,7 +169,7 @@ make deps-export   # refresh requirements.txt from poetry.lock
 
 ### Seed data
 
-Any `*.sql` files placed in `database/dumps/` are executed by the MariaDB container on first initialization (empty DB volume only).
+Any `*.sql` files placed in `database/dumps/` are executed by the PostgreSQL container on first initialization (empty DB volume only).
 
 ---
 
