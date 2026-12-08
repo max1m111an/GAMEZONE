@@ -89,7 +89,7 @@ services:
     ports:
       - "80:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx.back.conf:/etc/nginx/nginx.back.conf:ro
     networks:
       - app_network
     healthcheck:
