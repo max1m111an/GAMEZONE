@@ -1,4 +1,4 @@
-# fastapi_react_service
+﻿# fastapi_react_service
 
 Template repository for a full-stack service: **FastAPI + React + MariaDB + Nginx**, fully wired for Docker Compose.
 
@@ -24,8 +24,8 @@ Template repository for a full-stack service: **FastAPI + React + MariaDB + Ngin
 
 ## Quick start
 
-```bash
-# start the whole stack (build + run in background)
+``bash
+# start the whole stack in Docker (build + run in background)
 docker compose up --build -d
 
 # follow logs
@@ -33,12 +33,21 @@ docker compose logs -f
 
 # stop and remove containers (drops DB volume!)
 docker compose down -v
-```
+``
 
-Open <http://localhost> — the React app is served through Nginx and talks to the API at `/api`.
+Open <http://localhost> — the React app is served through Nginx and talks to the API at /api.
 
----
+### Frontend via npm (local dev)
 
+``bash
+# install dependencies
+make front-install
+
+# start Vite dev server (http://localhost:3000)
+make front-up
+``
+
+The Vite dev server proxies `/api`, `/docs`, `/openapi.json`, `/hello` to `http://localhost:8080` (see `apps/frontend/vite.config.js`). Start the backend separately (e.g. `make back-up` or local uvicorn).
 ## Services and ports
 
 | Service    | Container  | Image / build stage    | Host port             | Description                                  |
@@ -64,9 +73,10 @@ Compose profiles are split into separate files:
 
 | File                      | Starts                                    |
 | ------------------------- | ----------------------------------------- |
-| `docker-compose.yml`      | everything (default)                      |
+| `docker-compose.yml`      | everything (default, full Docker stack)   |
 | `docker-compose.back.yml` | backend + database + adminer + nginx      |
-| `docker-compose.front.yml`| frontend + nginx                          |
+
+Frontend for local development is run via npm (`make front-up` / `npm run dev` in `apps/frontend`), not via a separate Docker Compose file.
 
 ---
 
@@ -168,13 +178,21 @@ Any `*.sql` files placed in `database/dumps/` are executed by the MariaDB contai
 ```bash
 # Docker Compose
 make help          # list all targets
-make up            # build + start everything
+make up            # build + start everything (full Docker stack)
 make down          # stop and remove everything (drops volumes)
 make logs          # follow logs of all services
 make ps            # container status
 make restart       # restart all services
-make back-up       # backend stack only
-make front-up      # frontend stack only
+make back-up       # backend stack only (docker-compose.back.yml)
+make back-down     # stop backend stack
+make back-logs     # follow backend logs
+
+# Frontend (npm)
+make front-install # install frontend dependencies (npm ci)
+make front-up      # start frontend dev server (npm run dev)
+make front-dev     # alias for front-up
+make front-build   # build frontend (npm run build)
+make front-preview # preview production build (npm run preview)
 
 # Dependency control
 make venv          # create the .venv virtual environment
@@ -185,7 +203,6 @@ make deps-install  # poetry install
 make deps-export   # export locked deps to requirements.txt
 make deps-add      # add a dependency: make deps-add DEP=requests
 make deps-update   # update deps within version constraints
-make front-install # npm ci in apps/frontend
 ```
 
 ---
@@ -229,7 +246,6 @@ fastapi_react_service/
 ├── Dockerfile                       # multi-stage: fastapi / frontend / database / adminer / nginx
 ├── docker-compose.yml               # full stack (5 services)
 ├── docker-compose.back.yml          # backend-only stack
-├── docker-compose.front.yml         # frontend-only stack
 ├── Makefile                         # shortcuts for Docker Compose workflows
 ├── pyproject.toml                   # Poetry project and dependencies
 ├── poetry.lock                      # locked Python dependencies

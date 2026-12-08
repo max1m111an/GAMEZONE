@@ -4,11 +4,9 @@
 
 # --- Переменные ---------------------------------------------------------------
 COMPOSE_BACK   := docker-compose.back.yml
-COMPOSE_FRONT  := docker-compose.front.yml
 
-# Базовые команды
+# Вызовы docker compose
 DC_BACK        := docker compose -f $(COMPOSE_BACK)
-DC_FRONT       := docker compose -f $(COMPOSE_FRONT)
 DC_ALL         := docker compose
 
 # Dependency control
@@ -17,7 +15,7 @@ VENV           := .venv
 VENV_PY        := $(VENV)/Scripts/python.exe
 FRONTEND_DIR   := apps/frontend
 
-# --- Справка ------------------------------------------------------------------
+# --- Команды ------------------------------------------------------------------
 .PHONY: help
 help: ## Show available commands
 	@powershell -NoProfile -Command "Get-Content $(MAKEFILE_LIST) | Select-String '^[a-zA-Z_-]+:.*?## .*$$' | ForEach-Object { $$parts = $$_ -split ':.*?## ', 2; Write-Host ('  {0,-20} {1}' -f $$parts[0], $$parts[1]) }"
@@ -47,34 +45,29 @@ back-restart: ## Restart backend
 back-build: ## Build backend images only (no start)
 	$(DC_BACK) build
 
-# --- Frontend -----------------------------------------------------------------
+# --- Frontend (npm) -----------------------------------------------------------
+.PHONY: front-install
+front-install: ## Install frontend dependencies (npm ci)
+	npm --prefix $(FRONTEND_DIR) ci
+
 .PHONY: front-up
-front-up: ## Build and start frontend in background
-	$(DC_FRONT) up --build -d
+front-up: ## Start frontend dev server (npm)
+	npm --prefix $(FRONTEND_DIR) run dev
 
-.PHONY: front-down
-front-down: ## Stop and remove frontend containers
-	$(DC_FRONT) down -v
-
-.PHONY: front-logs
-front-logs: ## Show frontend logs (follow mode)
-	$(DC_FRONT) logs -f
-
-.PHONY: front-ps
-front-ps: ## Show frontend container status
-	$(DC_FRONT) ps
-
-.PHONY: front-restart
-front-restart: ## Restart frontend
-	$(DC_FRONT) restart
+.PHONY: front-dev
+front-dev: front-up ## Alias for front-up
 
 .PHONY: front-build
-front-build: ## Build frontend images only (no start)
-	$(DC_FRONT) build
+front-build: ## Build frontend (npm)
+	npm --prefix $(FRONTEND_DIR) run build
 
-# --- All ---------------------------------------------------------------
+.PHONY: front-preview
+front-preview: ## Preview frontend production build (npm)
+	npm --prefix $(FRONTEND_DIR) run preview
+
+# --- All (Docker: backend + db + adminer + nginx + frontend image) -------------
 .PHONY: up
-up: ## Build and start everything (backend + frontend)
+up: ## Build and start everything (full Docker stack)
 	$(DC_ALL) up --build -d
 
 .PHONY: down
@@ -126,7 +119,3 @@ deps-update: ## Update Python dependencies within version constraints
 .PHONY: deps
 deps: venv install-poetry poetry-env deps-install ## Full local setup: venv + Poetry + dependencies
 	@echo "Python dependencies are ready. Run 'make deps-export' to refresh requirements.txt."
-
-.PHONY: front-install
-front-install: ## Install frontend dependencies (npm ci)
-	npm --prefix $(FRONTEND_DIR) ci
