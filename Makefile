@@ -29,6 +29,10 @@ ensure-env: ## Create .env from .env.example if missing
 back-up: ensure-env ## Build and start backend in background
 	$(DC_BACK) up --build -d
 
+.PHONY: back-stop
+back-stop: ## Stop backend containers
+	$(DC_BACK) stop
+
 .PHONY: back-down
 back-down: ## Stop and remove backend containers
 	$(DC_BACK) down -v
@@ -58,6 +62,10 @@ front-install: ## Install frontend dependencies (npm ci)
 front-up: ensure-env ## Start frontend dev server (npm)
 	npm --prefix $(FRONTEND_DIR) run dev
 
+.PHONY: front-stop
+front-stop: ## Stop frontend
+	npm --prefix $(FRONTEND_DIR) run stop
+
 .PHONY: front-dev
 front-dev: front-up ## Alias for front-up
 
@@ -73,6 +81,10 @@ front-preview: ## Preview frontend production build (npm)
 .PHONY: up
 up: ensure-env ## Build and start everything (full Docker stack)
 	$(DC_ALL) up --build -d
+
+.PHONY: stop
+all-stop: ## Stop all services
+	$(DC_ALL) stop
 
 .PHONY: down
 down: ## Stop and remove everything
