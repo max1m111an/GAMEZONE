@@ -82,12 +82,36 @@ Frontend for local development is run via npm (`make front-up` / `npm run dev` i
 
 ## API
 
-| Method | Path             | Description                                  |
-| ------ | ---------------- | -------------------------------------------- |
-| `GET`  | `/hello`         | Health check, returns `{"status":200,...}`   |
-| `POST` | `/api/v1/users`  | Create a user (`username`, `email`, `password`) |
+| Method | Path                        | Auth | Description                                  |
+| ------ | --------------------------- | ---- | -------------------------------------------- |
+| `GET`  | `/hello`                    | —    | Health check, returns `{"status":200,...}`   |
+| `GET`  | `/api/games`                | —    | List games (catalog)                         |
+| `GET`  | `/api/games/{id}`           | —    | One game                                     |
+| `POST` | `/api/games`                | yes  | Create a game                                |
+| `PUT`  | `/api/games/{id}`           | yes  | Update own game                              |
+| `DELETE` | `/api/games/{id}`         | yes  | Delete own game                              |
+| `GET`  | `/api/services`             | —    | List club services                           |
+| `POST` | `/api/services`             | yes  | Create a service                             |
+| `PUT`  | `/api/services/{id}`        | yes  | Update own service                           |
+| `DELETE` | `/api/services/{id}`      | yes  | Delete own service                           |
+| `GET`  | `/api/game-services`        | —    | List game↔service links (with `game_title`/`service_title`) |
+| `POST` | `/api/game-services`        | yes  | Create a link                                |
+| `PUT`  | `/api/game-services/{id}`   | yes  | Update own link                              |
+| `DELETE` | `/api/game-services/{id}` | yes  | Delete own link                              |
+| `POST` | `/api/v1/users`             | —    | Create a local user (`username`, `email`, `password`) |
 
-Example:
+The same CRUD endpoints are also available under `/api/v1/games`, `/api/v1/services`
+and `/api/v1/game-services`. The frontend uses the unversioned `/api/...` paths.
+
+Reads are public. Writes require a Supabase access token in the `Authorization`
+header (`Bearer <token>`); the backend verifies it against Supabase Auth and
+stores the returned user id in `user_id`. Only the owner can update/delete a row;
+rows with `user_id = NULL` are read-only.
+
+Successful create returns `201`; errors use `{"error": "..."}` (the frontend
+shows this text).
+
+Example (registration through the frontend uses Supabase directly):
 
 ```bash
 curl -X POST http://localhost/api/v1/users \
@@ -95,11 +119,25 @@ curl -X POST http://localhost/api/v1/users \
   -d '{"username":"john","email":"john@example.com","password":"secret"}'
 ```
 
+Example of an authenticated write (token taken from the browser session):
+
+```bash
+curl -X POST http://localhost/api/games \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <supabase-access-token>" \
+  -d '{"title":"Dota 2","genre":"moba","price":300,"rating":4.7,"match_format":"5x5","is_hot":true}'
+```
+
 ---
 
 ## Environment variables
 
 All variables live in `.env` (see `.env.example`).
+
+> Save `.env` and `.env.example` as UTF-8 **without BOM**. Docker Compose 2.38 fails
+> on a BOM with `failed to execute bake: read |0: file already closed`. As a
+> temporary workaround you can set `COMPOSE_BAKE=false` before running Compose
+> (PowerShell: `$env:COMPOSE_BAKE="false"`).
 
 | Variable               | Default              | Used by            | Description                              |
 | ---------------------- | -------------------- | ------------------ | ---------------------------------------- |
@@ -109,8 +147,8 @@ All variables live in `.env` (see `.env.example`).
 | `DB_USER`              | `admin`              | backend, database  | Database user                            |
 | `DB_PASS`              | `pass`               | backend, database  | Database password                        |
 | `DB_SCHEME`            | `postgresql+asyncpg` | backend            | SQLAlchemy async driver                  |
-| `SUPABASE_URL`         | —                    | frontend (Vite)    | Supabase project URL                     |
-| `SUPABASE_KEY`         | —                    | frontend (Vite)    | Supabase publishable/anon key            |
+| `SUPABASE_URL`         | —                    | frontend, backend  | Supabase project URL (auth + token check) |
+| `SUPABASE_KEY`         | —                    | frontend, backend  | Supabase publishable/anon key (never `service_role`) |
 | `APP_PORT`             | `8080`               | fastapi            | Uvicorn port (build arg)                 |
 | `ADMINER_PORT`         | `8081`               | adminer            | Adminer host port                        |
 | `FRONTEND_PORT`        | `3000`               | frontend           | Frontend host port                       |

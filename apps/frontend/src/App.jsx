@@ -82,8 +82,8 @@ const SERVICE_ICON_OPTIONS = [
 ];
 
 // ============================================================
-// ДАННЫЕ С СЕРВЕРА (ЛР6): /api/games, /api/services,
-// /api/game-services. Vite проксирует /api на Express (server.js).
+// ДАННЫЕ С СЕРВЕРА: /api/games, /api/services, /api/game-services.
+// Vite проксирует /api на FastAPI-бэкенд (apps/backend, порт 8080).
 // ============================================================
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api";
@@ -99,7 +99,7 @@ async function api(path, options = {}) {
     });
   } catch (err) {
     throw new Error(
-      `Нет связи с API (${API_BASE}). Запустите "make server" (или "make all-itog"). ${err.message}`
+      `Нет связи с API (${API_BASE}). Запустите бэкенд ("make back-up" или uvicorn на порту 8080). ${err.message}`
     );
   }
 
@@ -114,7 +114,7 @@ async function api(path, options = {}) {
     if (data?.error) throw new Error(data.error);
     if (response.status >= 500) {
       throw new Error(
-        `API недоступен (HTTP ${response.status}). Запустите "make server" — сервер должен слушать порт 3000.`
+        `API недоступен (HTTP ${response.status}). Бэкенд должен слушать порт 8080.`
       );
     }
     throw new Error(`Ошибка запроса: ${response.status}`);

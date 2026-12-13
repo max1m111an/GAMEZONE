@@ -10,7 +10,7 @@ from ...schemas.user import (
 from database import get_db
 from database.models import UserModel
 
-router = APIRouter(tags=["calculator"])
+router = APIRouter(tags=["users"])
 
 @router.post("/users")
 async def add_user(
