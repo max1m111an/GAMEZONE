@@ -1,6 +1,7 @@
 import { memo } from "react";
 import FeatureCard from "./FeatureCard.jsx";
 import Reveal from "./Reveal.jsx";
+import useDelayedLoading from "../hooks/useDelayedLoading.js";
 
 function Features({
   features,
@@ -12,6 +13,8 @@ function Features({
   error,
   onRetry,
 }) {
+  const showSkeleton = useDelayedLoading(loading);
+
   return (
     <div className="section-block" id="features">
       <Reveal className="section-head">
@@ -28,7 +31,17 @@ function Features({
         </p>
       </Reveal>
 
-      {loading && <p className="catalog-note">Загрузка услуг...</p>}
+      {showSkeleton && features.length === 0 && (
+        <section className="features" aria-hidden="true">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div className="feature-skeleton" key={index}>
+              <span className="skeleton-bar skeleton-bar--icon" />
+              <span className="skeleton-bar" />
+              <span className="skeleton-bar skeleton-bar--short" />
+            </div>
+          ))}
+        </section>
+      )}
 
       {error && (
         <p className="status-error catalog-note">
@@ -40,10 +53,10 @@ function Features({
       )}
 
       {!loading && !error && features.length === 0 && (
-        <p className="catalog-note">Услуг пока нет. Добавьте их в разделе «Услуги (БД)».</p>
+        <p className="catalog-note">Услуг пока нет. Добавьте их в разделе «Администрирование → Услуги».</p>
       )}
 
-      <section className="features">
+      <section className={`features data-fade ${features.length ? "is-visible" : ""}`} aria-busy={loading}>
         {features.map((feature, index) => (
           <FeatureCard
             key={feature.id}

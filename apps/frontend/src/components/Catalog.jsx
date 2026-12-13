@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import Reveal from "./Reveal.jsx";
 import Icon from "./Icon.jsx";
+import useDelayedLoading from "../hooks/useDelayedLoading.js";
 
 export const GENRES = [
   { id: "all", label: "Все" },
@@ -68,6 +69,7 @@ function Catalog({ games = [], favorites, onToggleFavorite, loading, error, onRe
     () => [...games].sort((a, b) => Number(b.rating) - Number(a.rating)),
     [games]
   );
+  const showSkeleton = useDelayedLoading(loading);
 
   return (
     <div className="section-block catalog" id="catalog">
@@ -77,7 +79,20 @@ function Catalog({ games = [], favorites, onToggleFavorite, loading, error, onRe
         <p>Отмечайте сердечком игры, которые хотите попробовать.</p>
       </Reveal>
 
-      {loading && <p className="catalog-note">Загрузка каталога...</p>}
+      {showSkeleton && sortedGames.length === 0 && (
+        <div className="games-grid" aria-hidden="true">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div className="game-skeleton" key={index}>
+              <span className="skeleton-bar game-skeleton-cover" />
+              <div className="game-skeleton-body">
+                <span className="skeleton-bar skeleton-bar--short" />
+                <span className="skeleton-bar" />
+                <span className="skeleton-bar skeleton-bar--short" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {error && (
         <p className="status-error catalog-note">
@@ -89,10 +104,10 @@ function Catalog({ games = [], favorites, onToggleFavorite, loading, error, onRe
       )}
 
       {!loading && !error && sortedGames.length === 0 && (
-        <p className="catalog-note">В каталоге пока нет игр. Добавьте их в разделе «Игры (БД)».</p>
+        <p className="catalog-note">В каталоге пока нет игр. Добавьте их в разделе «Администрирование → Игры».</p>
       )}
 
-      <div className="games-grid">
+      <div className={`games-grid data-fade ${sortedGames.length ? "is-visible" : ""}`} aria-busy={loading}>
         {sortedGames.map((game, index) => (
           <GameCard
             key={game.id}

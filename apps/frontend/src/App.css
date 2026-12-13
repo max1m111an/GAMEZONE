@@ -1089,6 +1089,98 @@ header.menu-open .burger span:nth-child(3) {
     animation-name: reveal-left;
 }
 
+/* Плавное появление данных, загруженных из БД */
+.data-fade {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+}
+
+.data-fade.is-visible {
+    animation: data-in 0.6s var(--ease-out) both;
+}
+
+/* Новые строки таблицы тоже появляются мягко, а не рывком */
+.admin-table tbody tr {
+    animation: data-row-in 0.35s ease both;
+    animation-delay: calc(var(--row, 0) * 30ms);
+}
+
+/* ---------- Скелетоны: плавный переход «загрузка → данные» ---------- */
+
+.skeleton-bar {
+    display: block;
+    width: 100%;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #1b2040 25%, #2c3566 50%, #1b2040 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+}
+
+.skeleton-bar--short { width: 55%; }
+.skeleton-bar--icon { width: 44px; height: 44px; border-radius: 12px; }
+.skeleton-bar--title { width: 45%; height: 26px; border-radius: 8px; }
+
+.game-skeleton {
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+
+.game-skeleton-cover {
+    height: 130px;
+    border-radius: 0;
+}
+
+.game-skeleton-body {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+}
+
+.feature-skeleton {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    min-height: 160px;
+    padding: 24px;
+    background-color: var(--panel);
+    border: 1px solid #2c3566;
+    border-top: 4px solid #00e5ff;
+    border-radius: 16px;
+}
+
+.skeleton-table tbody tr {
+    animation: none;
+}
+
+.skeleton-table td {
+    padding: 14px 8px;
+}
+
+.skeleton-page {
+    display: grid;
+    gap: 14px;
+    max-width: 720px;
+    padding: 24px;
+    background: rgba(13, 16, 32, 0.82);
+    border: 1px solid rgba(0, 229, 255, 0.22);
+    border-radius: 16px;
+}
+
+.game-skeleton,
+.feature-skeleton,
+.skeleton-table,
+.skeleton-page {
+    animation: skeleton-in 0.25s ease both;
+}
+
+@keyframes skeleton-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 .section-block {
     margin-bottom: 56px;
 }
@@ -2521,7 +2613,7 @@ body.party-mode .brand-logo {
 
 /* ---------- Адаптивность ---------- */
 
-@media (max-width: 1000px) {
+@media (max-width: 1280px) {
     .burger {
         display: flex;
     }
@@ -2692,6 +2784,16 @@ body.party-mode .brand-logo {
     to { opacity: 1; transform: none; }
 }
 
+@keyframes data-in {
+    from { opacity: 0.35; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes data-row-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 @keyframes reveal-up {
     from { opacity: 0; transform: translateY(32px); }
     to { opacity: 1; transform: none; }
@@ -2844,6 +2946,62 @@ body.party-mode .brand-logo {
     max-width: 1200px;
     margin: 0 auto;
     padding: 80px 24px 40px;
+}
+
+/* Панель администрирования: вкладки таблиц и экспорт дампа */
+.admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-tab {
+    padding: 8px 18px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.25s ease, border-color 0.25s ease,
+                background-color 0.25s ease;
+}
+
+.admin-tab:hover {
+    border-color: var(--cyan);
+}
+
+.admin-tab.is-active {
+    color: #0d1020;
+    background: var(--cyan);
+    border-color: var(--cyan);
+}
+
+.admin-toolbar > .btn {
+    margin-left: auto;
+}
+
+.admin-status {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* Вкладка сама является страницей БД — убираем двойные отступы. */
+.admin-embed .admin-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
 }
 
 .admin-card {
@@ -3027,3 +3185,16 @@ body.party-mode .brand-logo {
         padding: 16px;
     }
 }
+
+.account-menu {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.account-menu span { max-width: 16ch; overflow-wrap: anywhere; }
+.account-menu button { cursor: pointer; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .4rem; padding: .35rem .65rem; }
+.auth-page.admin-card { width: min(28rem, calc(100% - 2rem)); margin: 3rem auto; }
+.auth-page form { display: grid; gap: 1rem; margin: 1rem 0; }
+.auth-hint { margin: 1rem 0; }
+.account-menu, .auth-page a, .auth-hint a { color: var(--cyan); }
