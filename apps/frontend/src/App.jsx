@@ -396,7 +396,7 @@ function FieldInput({ field, value, onChange }) {
   );
 }
 
-function EntityPage({ title, description, path, fields, empty, columns, hint }) {
+function EntityPage({ title, path, fields, empty, columns, hint }) {
   const user = useUser();
   const owns = (item) => Boolean(user && item.user_id === user.id);
   const { items, loading, error, refresh, create, update, remove } = useCrud(path);
@@ -453,9 +453,7 @@ function EntityPage({ title, description, path, fields, empty, columns, hint }) 
   return (
     <div className="section-block admin-page page-enter">
       <Reveal className="section-head">
-        <span className="section-kicker">База данных</span>
         <h2>{title}</h2>
-        <p>{description}</p>
       </Reveal>
 
       {hint && <p className="catalog-note">{hint}</p>}
@@ -643,7 +641,6 @@ function GamesAdminPage() {
   return (
     <EntityPage
       title="Игры"
-      description="Каталог игр хранится в PostgreSQL. Добавление, редактирование и удаление идут через API."
       path="/games"
       fields={GAME_ADMIN_FIELDS}
       empty={EMPTY_GAME}
@@ -687,7 +684,6 @@ function ServicesAdminPage() {
   return (
     <EntityPage
       title="Услуги"
-      description="Услуги — независимая таблица. На главной показываются только активные."
       path="/services"
       fields={SERVICE_ADMIN_FIELDS}
       empty={EMPTY_SERVICE}
@@ -761,7 +757,6 @@ function GameServicesAdminPage() {
   return (
     <EntityPage
       title="Связки игр и услуг"
-      description="Связка игры и услуги: время и зона. Список приходит с сервера через JOIN."
       path="/game-services"
       fields={fields}
       empty={EMPTY_GAME_SERVICE}
@@ -819,7 +814,6 @@ function AdminPage() {
       <section className="section-head">
         <span className="section-kicker">Только для авторизованных</span>
         <h2>Администрирование</h2>
-        <p>Редактирование таблиц и выгрузка SQL-дампа.</p>
       </section>
 
       <div className="admin-toolbar">

@@ -7,7 +7,7 @@ function Footer({ onSecret }) {
         <span className="gradient-text">GameZone</span>
         <span className="footer-tag">Играй. Побеждай. Повторяй.</span>
       </div>
-      <p>&copy; 2026 GameZone. Учебный проект — лабораторная работа №5.</p>
+      <p>&copy; 2026 GameZone</p>
       <button
         type="button"
         className="footer-secret"
