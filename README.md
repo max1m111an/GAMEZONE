@@ -109,7 +109,8 @@ All variables live in `.env` (see `.env.example`).
 | `DB_USER`              | `admin`              | backend, database  | Database user                            |
 | `DB_PASS`              | `pass`               | backend, database  | Database password                        |
 | `DB_SCHEME`            | `postgresql+asyncpg` | backend            | SQLAlchemy async driver                  |
-| `DB_PASS`              | database             | PostgreSQL password (mapped to `POSTGRES_PASSWORD`) |
+| `SUPABASE_URL`         | —                    | frontend (Vite)    | Supabase project URL                     |
+| `SUPABASE_KEY`         | —                    | frontend (Vite)    | Supabase publishable/anon key            |
 | `APP_PORT`             | `8080`               | fastapi            | Uvicorn port (build arg)                 |
 | `ADMINER_PORT`         | `8081`               | adminer            | Adminer host port                        |
 | `FRONTEND_PORT`        | `3000`               | frontend           | Frontend host port                       |
@@ -143,6 +144,10 @@ cd apps/frontend
 npm install
 npm run dev                     # http://localhost:3000, /api proxied to :8080
 ```
+
+Vite читает `.env` из корня репозитория (настроено через `envDir` в `apps/frontend/vite.config.js`), поэтому те же `SUPABASE_URL` и `SUPABASE_KEY`, что и для backend, используются и фронтендом.
+
+Кнопки «Войти»/«Регистрация» в шапке и страницы `/login`, `/register` используют Supabase. Если в корневом `.env` нет `SUPABASE_URL` и `SUPABASE_KEY`, вход и регистрация работать не будут (страницы покажут ошибку конфигурации). Используйте публичный (publishable/anon) ключ, не `service_role`.
 
 ### Build the frontend bundle
 

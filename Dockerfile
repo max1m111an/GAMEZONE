@@ -25,6 +25,12 @@ CMD ["sh", "-c", "python -m uvicorn main:app --host 0.0.0.0 --port ${APP_PORT}"]
 # --- Frontend: build React (Vite) -------------------------------------------
 FROM node:20-alpine AS frontend_build
 
+# Supabase config for the client build (passed from docker compose / root .env).
+ARG SUPABASE_URL=""
+ARG SUPABASE_KEY=""
+ENV SUPABASE_URL=$SUPABASE_URL \
+    SUPABASE_KEY=$SUPABASE_KEY
+
 WORKDIR /app
 
 COPY apps/frontend/package.json apps/frontend/package-lock.json ./

@@ -16,6 +16,7 @@ function Header({
   onNavigate,
   favoritesCount,
   onFavoritesClick,
+  account,
 }) {
   const [now, setNow] = useState(() => new Date());
   const [isScrolled, setIsScrolled] = useState(false);
@@ -135,6 +136,12 @@ function Header({
       </nav>
 
       <div className="header-actions">
+        {account && (
+          <div className="header-account" onClick={() => setIsMenuOpen(false)}>
+            {account}
+          </div>
+        )}
+
         <button
           type="button"
           className={bump ? "fav-counter is-bumping" : "fav-counter"}
