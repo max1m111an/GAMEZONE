@@ -14,6 +14,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': 'http://localhost:8080',
+      '/uploads': 'http://localhost:8080',
       '/docs': 'http://localhost:8080',
       '/openapi.json': 'http://localhost:8080',
       '/hello': 'http://localhost:8080',

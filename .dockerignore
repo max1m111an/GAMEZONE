@@ -18,6 +18,7 @@
 
 # Local environments, VCS and caches (project specific)
 .venv/
+uploads/
 venv/
 .env/
 .git/

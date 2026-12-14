@@ -55,6 +55,7 @@ def build_crud_router(
     label: str,
     serialize: Callable[[Any], dict[str, Any]],
     load_options: Sequence[Any] = (),
+    row_filter: Any = None,
 ) -> APIRouter:
     """Создаёт CRUD-роутер для одной таблицы."""
 
@@ -62,6 +63,8 @@ def build_crud_router(
 
     def base_statement():
         statement = select(model)
+        if row_filter is not None:
+            statement = statement.where(row_filter)
         if load_options:
             statement = statement.options(*load_options)
         return statement

@@ -256,6 +256,7 @@ chrome-user-data
 *.swp
 *.swo
 /tmp
+/uploads/
 /.worktrees
 .claude/*.local.*
 .claude/worktrees

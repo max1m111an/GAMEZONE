@@ -4,8 +4,10 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from apps.backend.api.v1 import api_router, frontend_router
+from apps.backend.api.v1.profile import AVATARS, UPLOADS
 from database import init_db
 
 
@@ -31,6 +33,8 @@ app.add_middleware(
 
 app.include_router(api_router)
 app.include_router(frontend_router)
+AVATARS.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOADS), name="uploads")
 
 
 @app.exception_handler(HTTPException)

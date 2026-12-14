@@ -12,7 +12,10 @@ from urllib.request import Request, urlopen
 
 from anyio import to_thread
 from dotenv import load_dotenv
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Path
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from database import get_db
 
 load_dotenv()
 
@@ -88,3 +91,8 @@ async def get_current_user_id(
         )
 
     return await to_thread.run_sync(_verify_token, token)
+
+
+CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+Database = Annotated[AsyncSession, Depends(get_db)]
+RecordId = Annotated[int, Path(gt=0, le=2147483647)]

@@ -27,6 +27,8 @@ router = build_crud_router(
     path="game-services",
     label="game-services",
     serialize=_serialize,
+    # Датированные записи доступны только владельцу через /bookings.
+    row_filter=GameServiceModel.session_date.is_(None),
     # Аналог вложенного select games(title), services(title) в server.js.
     load_options=(
         selectinload(GameServiceModel.game),

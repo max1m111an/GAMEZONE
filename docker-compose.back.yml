@@ -21,6 +21,7 @@ services:
     volumes:
       - ./apps/backend:/app/apps/backend
       - ./database:/app/database
+      - ./uploads:/app/uploads
     networks:
       - app_network
     healthcheck:
