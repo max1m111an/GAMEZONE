@@ -1,30 +1,30 @@
 # fastapi_react_service
 
-Template repository for a full-stack service: **FastAPI + React + PostgreSQL + Nginx**, fully wired for Docker Compose.
+Template repository for a full-stack service: **FastAPI + React + PostgreSQL + Nginx**, wired for Docker Compose.
 
 - **Backend** — FastAPI (async SQLAlchemy + asyncpg) served by Uvicorn.
-- **Frontend** — React (built with Vite) served as static files by Nginx.
-- **Database** — PostgreSQL with automatic schema creation on startup.
-- **Nginx** — single entry point: proxies `/api`, `/docs`, `/openapi.json` to the backend and `/` to the frontend.
+- **Frontend** — React + Vite SPA (auth via Supabase, API via FastAPI).
+- **Database** — PostgreSQL; schema is created from SQLAlchemy models on backend startup.
+- **Nginx** — single entry point: proxies `/api`, `/docs`, `/openapi.json`, `/hello` to the backend and `/` to the frontend.
 - **Adminer** — lightweight DB web UI.
-
----
 
 ## Table of contents
 
 - [Quick start](#quick-start)
 - [Services and ports](#services-and-ports)
+- [Frontend pages](#frontend-pages)
 - [API](#api)
 - [Environment variables](#environment-variables)
 - [Development](#development)
 - [Make targets](#make-targets)
 - [Project structure](#project-structure)
 
----
-
 ## Quick start
 
-``bash
+```bash
+# create .env from template (also done automatically by make targets)
+copy .env.example .env
+
 # start the whole stack in Docker (build + run in background)
 docker compose up --build -d
 
@@ -33,85 +33,90 @@ docker compose logs -f
 
 # stop and remove containers (drops DB volume!)
 docker compose down -v
-``
+```
 
-Open <http://localhost> — the React app is served through Nginx and talks to the API at /api.
+Open <http://localhost> — the React app is served through Nginx and talks to the API at `/api`.
 
 ### Frontend via npm (local dev)
 
-``bash
-# install dependencies
-make front-install
+```bash
+make front-install   # npm ci
+make front-up        # Vite dev server on http://localhost:3000
+```
 
-# start Vite dev server (http://localhost:3000)
-make front-up
-``
+The Vite dev server proxies `/api`, `/docs`, `/openapi.json`, `/hello` to `http://localhost:8080` (see `apps/frontend/vite.config.js`). Start the backend separately (`make back-up` or local uvicorn).
 
-The Vite dev server proxies `/api`, `/docs`, `/openapi.json`, `/hello` to `http://localhost:8080` (see `apps/frontend/vite.config.js`). Start the backend separately (e.g. `make back-up` or local uvicorn).
 ## Services and ports
 
-| Service    | Container  | Image / build stage    | Host port             | Description                                  |
-| ---------- | ---------- | ---------------------- | --------------------- | -------------------------------------------- |
-| `nginx`    | `nginx`    | `Dockerfile` → `nginx` | `80`                  | Entry point: static frontend + API reverse proxy |
-| `frontend` | `frontend` | `Dockerfile` → `frontend` | `${FRONTEND_PORT:-3000}` → 80 | React build served by Nginx          |
-| `fastapi`  | `fastapi`  | `Dockerfile` → `fastapi`  | `${APP_PORT:-8080}`   | Uvicorn running `apps/backend/main.py`        |
-| `database` | `database` | `Dockerfile` → `database` | `${DB_PORT:-5432}`  | PostgreSQL, schema created from SQLAlchemy models |
-| `adminer`  | `adminer`  | `Dockerfile` → `adminer`  | `${ADMINER_PORT:-8081}` | Database web UI                           |
+| Service    | Container  | Image / build stage       | Host port                | Description                                      |
+| ---------- | ---------- | ------------------------- | ------------------------ | ------------------------------------------------ |
+| `nginx`    | `nginx`    | `Dockerfile` → `nginx`    | `80`                     | Entry point: frontend + API reverse proxy        |
+| `frontend` | `frontend` | `Dockerfile` → `frontend` | `${FRONTEND_PORT:-3000}` | React build served by Nginx                      |
+| `fastapi`  | `fastapi`  | `Dockerfile` → `fastapi`  | `${APP_PORT:-8080}`      | Uvicorn running `apps/backend/main.py`           |
+| `database` | `database` | `Dockerfile` → `database` | `${DB_PORT:-5432}`       | PostgreSQL (`postgres_data` volume)              |
+| `adminer`  | `adminer`  | `Dockerfile` → `adminer`  | `${ADMINER_PORT:-8081}`  | Database web UI                                  |
 
 Useful URLs:
 
-| URL                              | What it is                     |
-| -------------------------------- | ------------------------------ |
-| <http://localhost/>              | React application (via Nginx)  |
-| <http://localhost/docs>          | Swagger UI                     |
-| <http://localhost/redoc>         | ReDoc                          |
-| <http://localhost/openapi.json>  | OpenAPI schema                 |
-| <http://localhost:8081/>         | Adminer (system: `PostgreSQL`, server: `database`, user: `admin`, db: `mydb`) |
-| <http://localhost:3000/>         | Frontend container directly    |
+| URL                             | What it is                                                            |
+| ------------------------------- | --------------------------------------------------------------------- |
+| <http://localhost/>             | React application (via Nginx)                                         |
+| <http://localhost/docs>         | Swagger UI                                                            |
+| <http://localhost/openapi.json> | OpenAPI schema                                                        |
+| <http://localhost:3000/>        | Frontend container directly                                           |
+| <http://localhost:8081/>        | Adminer (System: `PostgreSQL`, Server: `database`, User: `admin`, DB: `mydb`) |
 
-Compose profiles are split into separate files:
+Compose files:
 
 | File                      | Starts                                    |
 | ------------------------- | ----------------------------------------- |
-| `docker-compose.yml`      | everything (default, full Docker stack)   |
-| `docker-compose.back.yml` | backend + database + adminer + nginx      |
+| `docker-compose.yml`      | Full Docker stack (default)               |
+| `docker-compose.back.yml` | Backend + database + adminer + nginx      |
 
-Frontend for local development is run via npm (`make front-up` / `npm run dev` in `apps/frontend`), not via a separate Docker Compose file.
+Local frontend dev is run via npm (`make front-up`), not via a separate Compose file.
 
----
+## Frontend pages
+
+| Route        | Access         | Description                                      |
+| ------------ | -------------- | ------------------------------------------------ |
+| `/`          | public         | Home: hero, features, catalog, favorites, promo  |
+| `/about`     | public         | About page                                       |
+| `/login`     | public         | Sign in (Supabase)                               |
+| `/register`  | public         | Sign up (Supabase)                               |
+| `/profile`   | authenticated  | Profile: update name/phone and email (Supabase)  |
+| `/admin`     | authenticated  | Admin: CRUD for games/services/game-services + SQL dump export |
+
+Main navigation includes "Администрирование" only for authenticated users. The header also shows account actions ("Войти"/"Регистрация" or "Личный кабинет"/"Выйти").
 
 ## API
 
 | Method | Path                        | Auth | Description                                  |
 | ------ | --------------------------- | ---- | -------------------------------------------- |
-| `GET`  | `/hello`                    | —    | Health check, returns `{"status":200,...}`   |
-| `GET`  | `/api/games`                | —    | List games (catalog)                         |
-| `GET`  | `/api/games/{id}`           | —    | One game                                     |
+| `GET`  | `/hello`                    | no   | Health check, returns `{"status":200,...}`   |
+| `GET`  | `/api/games`                | no   | List games                                   |
+| `GET`  | `/api/games/{id}`           | no   | Get one game                                 |
 | `POST` | `/api/games`                | yes  | Create a game                                |
 | `PUT`  | `/api/games/{id}`           | yes  | Update own game                              |
 | `DELETE` | `/api/games/{id}`         | yes  | Delete own game                              |
-| `GET`  | `/api/services`             | —    | List club services                           |
+| `GET`  | `/api/services`             | no   | List services                                |
+| `GET`  | `/api/services/{id}`        | no   | Get one service                              |
 | `POST` | `/api/services`             | yes  | Create a service                             |
 | `PUT`  | `/api/services/{id}`        | yes  | Update own service                           |
 | `DELETE` | `/api/services/{id}`      | yes  | Delete own service                           |
-| `GET`  | `/api/game-services`        | —    | List game↔service links (with `game_title`/`service_title`) |
+| `GET`  | `/api/game-services`        | no   | List links (includes `game_title`/`service_title`) |
+| `GET`  | `/api/game-services/{id}`   | no   | Get one link                                 |
 | `POST` | `/api/game-services`        | yes  | Create a link                                |
 | `PUT`  | `/api/game-services/{id}`   | yes  | Update own link                              |
 | `DELETE` | `/api/game-services/{id}` | yes  | Delete own link                              |
-| `POST` | `/api/v1/users`             | —    | Create a local user (`username`, `email`, `password`) |
+| `POST` | `/api/v1/users`             | no   | Create a local DB user (`username`, `email`, `password`) |
 
-The same CRUD endpoints are also available under `/api/v1/games`, `/api/v1/services`
-and `/api/v1/game-services`. The frontend uses the unversioned `/api/...` paths.
+The same CRUD endpoints are also available under `/api/v1/games`, `/api/v1/services`, and `/api/v1/game-services`. The frontend uses the unversioned `/api/...` paths.
 
-Reads are public. Writes require a Supabase access token in the `Authorization`
-header (`Bearer <token>`); the backend verifies it against Supabase Auth and
-stores the returned user id in `user_id`. Only the owner can update/delete a row;
-rows with `user_id = NULL` are read-only.
+Reads are public. Writes require a Supabase access token in the `Authorization` header (`Bearer <token>`). The backend verifies the token via Supabase Auth and stores the Supabase user id in `user_id`. Only the owner can update/delete a row; rows with `user_id = NULL` are read-only.
 
-Successful create returns `201`; errors use `{"error": "..."}` (the frontend
-shows this text).
+Errors are returned as `{"error": "..."}`. Successful create returns `201`.
 
-Example (registration through the frontend uses Supabase directly):
+Example (local user record):
 
 ```bash
 curl -X POST http://localhost/api/v1/users \
@@ -119,7 +124,7 @@ curl -X POST http://localhost/api/v1/users \
   -d '{"username":"john","email":"john@example.com","password":"secret"}'
 ```
 
-Example of an authenticated write (token taken from the browser session):
+Example (authenticated write; token from browser Supabase session):
 
 ```bash
 curl -X POST http://localhost/api/games \
@@ -128,34 +133,27 @@ curl -X POST http://localhost/api/games \
   -d '{"title":"Dota 2","genre":"moba","price":300,"rating":4.7,"match_format":"5x5","is_hot":true}'
 ```
 
----
-
 ## Environment variables
 
 All variables live in `.env` (see `.env.example`).
 
-> Save `.env` and `.env.example` as UTF-8 **without BOM**. Docker Compose 2.38 fails
-> on a BOM with `failed to execute bake: read |0: file already closed`. As a
-> temporary workaround you can set `COMPOSE_BAKE=false` before running Compose
-> (PowerShell: `$env:COMPOSE_BAKE="false"`).
+> Save `.env` and `.env.example` as UTF-8 **without BOM**. Docker Compose 2.38 may fail on a BOM with `failed to execute bake: read |0: file already closed`. Temporary workaround (PowerShell): `$env:COMPOSE_BAKE="false"`.
 
-| Variable               | Default              | Used by            | Description                              |
-| ---------------------- | -------------------- | ------------------ | ---------------------------------------- |
-| `DB_HOST`              | `localhost`          | backend            | DB host (set to `database` inside Docker) |
-| `DB_PORT`              | `5432`               | backend, database  | DB port (container port is always `5432`) |
-| `DB_NAME`              | `mydb`               | backend, database  | Database name                            |
-| `DB_USER`              | `admin`              | backend, database  | Database user                            |
-| `DB_PASS`              | `pass`               | backend, database  | Database password                        |
-| `DB_SCHEME`            | `postgresql+asyncpg` | backend            | SQLAlchemy async driver                  |
-| `SUPABASE_URL`         | —                    | frontend, backend  | Supabase project URL (auth + token check) |
-| `SUPABASE_KEY`         | —                    | frontend, backend  | Supabase publishable/anon key (never `service_role`) |
-| `APP_PORT`             | `8080`               | fastapi            | Uvicorn port (build arg)                 |
-| `ADMINER_PORT`         | `8081`               | adminer            | Adminer host port                        |
-| `FRONTEND_PORT`        | `3000`               | frontend           | Frontend host port                       |
+| Variable        | Default              | Used by           | Description                                             |
+| --------------- | -------------------- | ----------------- | ------------------------------------------------------- |
+| `DB_HOST`       | `localhost`          | backend           | DB host (`database` inside Docker)                      |
+| `DB_PORT`       | `5432`               | backend, database | PostgreSQL port                                         |
+| `DB_NAME`       | `mydb`               | backend, database | Database name                                           |
+| `DB_USER`       | `admin`              | backend, database | Database user                                           |
+| `DB_PASS`       | `pass`               | backend, database | Database password                                       |
+| `DB_SCHEME`     | `postgresql+asyncpg` | backend           | SQLAlchemy async driver                                 |
+| `SUPABASE_URL`  | —                    | frontend, backend | Supabase project URL (auth + token verification)        |
+| `SUPABASE_KEY`  | —                    | frontend, backend | Supabase publishable/anon key (never `service_role`)    |
+| `APP_PORT`      | `8080`               | fastapi           | Uvicorn port                                            |
+| `ADMINER_PORT`  | `8081`               | adminer           | Adminer host port                                       |
+| `FRONTEND_PORT` | `3000`               | frontend          | Frontend container host port                            |
 
-> `DB_HOST`/`DB_PORT` are overridden in `docker-compose.yml` so containers always reach the DB by its service name, while the values from `.env` are used for local (non-Docker) runs.
-
----
+`DB_HOST`/`DB_PORT` are overridden in compose files so containers reach the DB by service name; `.env` values are convenient for local non-Docker runs.
 
 ## Development
 
@@ -179,13 +177,14 @@ python -m uvicorn apps.backend.main:app --reload --port 8080
 
 ```bash
 cd apps/frontend
+copy ..\..\.env.example ..\..\.env   # if needed
 npm install
-npm run dev                     # http://localhost:3000, /api proxied to :8080
+npm run dev                          # http://localhost:3000, /api proxied to :8080
 ```
 
-Vite читает `.env` из корня репозитория (настроено через `envDir` в `apps/frontend/vite.config.js`), поэтому те же `SUPABASE_URL` и `SUPABASE_KEY`, что и для backend, используются и фронтендом.
+Vite reads `.env` from the repository root (`envDir` in `apps/frontend/vite.config.js`), so frontend and backend share the same `SUPABASE_URL` and `SUPABASE_KEY`.
 
-Кнопки «Войти»/«Регистрация» в шапке и страницы `/login`, `/register` используют Supabase. Если в корневом `.env` нет `SUPABASE_URL` и `SUPABASE_KEY`, вход и регистрация работать не будут (страницы покажут ошибку конфигурации). Используйте публичный (publishable/anon) ключ, не `service_role`.
+Auth/profile pages use Supabase. Without valid Supabase credentials, sign-in/sign-up/profile actions will fail with a configuration or auth error.
 
 ### Build the frontend bundle
 
@@ -214,15 +213,13 @@ make deps-export   # refresh requirements.txt from poetry.lock
 
 Any `*.sql` files placed in `database/dumps/` are executed by the PostgreSQL container on first initialization (empty DB volume only).
 
----
-
 ## Make targets
 
 ```bash
 # Docker Compose
 make help          # list all targets
-make up            # build + start everything (full Docker stack)
-make down          # stop and remove everything (drops volumes)
+make up            # build + start full Docker stack
+make down          # stop and remove containers (drops volumes)
 make logs          # follow logs of all services
 make ps            # container status
 make restart       # restart all services
@@ -233,22 +230,19 @@ make back-logs     # follow backend logs
 # Frontend (npm)
 make front-install # install frontend dependencies (npm ci)
 make front-up      # start frontend dev server (npm run dev)
-make front-dev     # alias for front-up
 make front-build   # build frontend (npm run build)
 make front-preview # preview production build (npm run preview)
 
 # Dependency control
-make venv          # create the .venv virtual environment
-make install-poetry # install Poetry (pip install --user poetry)
-make poetry-env    # bind Poetry to the project .venv
-make deps          # full setup: venv + Poetry + dependencies
-make deps-install  # poetry install
-make deps-export   # export locked deps to requirements.txt
-make deps-add      # add a dependency: make deps-add DEP=requests
-make deps-update   # update deps within version constraints
+make venv          # create .venv
+make install-poetry
+make poetry-env
+make deps          # full local setup: venv + Poetry + dependencies
+make deps-install
+make deps-export
+make deps-add      # make deps-add DEP=requests
+make deps-update
 ```
-
----
 
 ## Project structure
 
@@ -256,42 +250,50 @@ make deps-update   # update deps within version constraints
 fastapi_react_service/
 ├── apps/
 │   ├── backend/                     # FastAPI application
-│   │   ├── main.py                  # app entry point: FastAPI app, lifespan (init_db), /hello
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   │       ├── __init__.py      # api_router with /api/v1 prefix
-│   │   │       └── user.py          # POST /users endpoint (create user)
-│   │   └── schemas/
-│   │       └── user.py              # Pydantic request/response models
+│   │   ├── main.py                  # app entrypoint, CORS, error handlers, /hello
+│   │   ├── api/v1/
+│   │   │   ├── __init__.py          # /api and /api/v1 routers
+│   │   │   ├── crud.py              # generic SQLAlchemy CRUD router
+│   │   │   ├── deps.py              # Supabase Bearer token verification
+│   │   │   ├── games.py             # /games endpoints
+│   │   │   ├── services.py          # /services endpoints
+│   │   │   ├── game_services.py     # /game-services endpoints
+│   │   │   └── user.py              # POST /api/v1/users
+│   │   └── schemas/                 # Pydantic request/response models
 │   └── frontend/                    # React + Vite application
-│       ├── index.html               # SPA entry, mounts /src/main.jsx
-│       ├── package.json             # npm scripts and dependencies
-│       ├── package-lock.json        # locked dependency tree (used by `npm ci`)
-│       ├── vite.config.js           # Vite config, dev proxy to the backend
+│       ├── index.html
+│       ├── package.json
+│       ├── vite.config.js           # envDir=repo root, /api proxy to :8080
 │       └── src/
-│           ├── main.jsx             # React bootstrap (createRoot)
-│           ├── App.jsx              # UI: backend status, "add user" form
-│           └── index.css            # styles
-├── database/                        # DB layer, imported by the backend as `database`
-│   ├── __init__.py                  # re-exports engine / get_db / init_db / models
-│   ├── db_engine.py                 # async engine, session factory, init_db (create_all)
-│   ├── dumps/                       # *.sql seed files (executed on first DB init)
-│   └── models/
-│       ├── base.py                  # DeclarativeBase and int_pk type alias
-│       └── user.py                  # UserModel (users table)
+│           ├── main.jsx             # React bootstrap + BrowserRouter
+│           ├── App.jsx              # routes
+│           ├── app/                 # layout, navigation, toasts, party mode
+│           ├── components/          # shared UI (Header, Catalog, Hero, etc.)
+│           ├── features/
+│           │   ├── admin/           # admin CRUD pages + SQL dump export
+│           │   ├── auth/            # Supabase auth, login/register, guard
+│           │   ├── catalog/         # genre constants
+│           │   ├── home/            # home page + favorites hook
+│           │   └── profile/         # profile page
+│           ├── hooks/               # reusable hooks
+│           └── shared/              # API helpers, shared styles
+├── database/
+│   ├── db_engine.py                 # async engine/session, init_db()
+│   ├── dumps/                       # *.sql seed files (first DB init only)
+│   └── models/                      # SQLAlchemy models
+│       ├── base.py
+│       ├── user.py
+│       ├── game.py
+│       ├── service.py
+│       └── game_service.py
 ├── nginx/                           # Nginx configs
-│   ├── nginx.conf                   # main config, mounted into the nginx container
-│   ├── nginx.back.conf              # backend-only profile (proxies to `fastapi`)
-│   └── nginx.front.conf             # frontend-only profile (proxies to `frontend`)
-├── .dockerignore                    # files excluded from the Docker build context
-├── .env                             # runtime configuration (not committed)
-├── .env.example                     # template for `.env`
-├── Dockerfile                       # multi-stage: fastapi / frontend / database / adminer / nginx
-├── docker-compose.yml               # full stack (5 services)
-├── docker-compose.back.yml          # backend-only stack
-├── Makefile                         # shortcuts for Docker Compose workflows
-├── pyproject.toml                   # Poetry project and dependencies
-├── poetry.lock                      # locked Python dependencies
-├── requirements.txt                 # exported deps, installed in the Docker image
-└── README.md                        # this file
+├── .env.example
+├── Dockerfile                       # multi-stage: fastapi/frontend/database/adminer/nginx
+├── docker-compose.yml               # full stack
+├── docker-compose.back.yml          # backend stack
+├── Makefile
+├── pyproject.toml
+├── poetry.lock
+├── requirements.txt
+└── README.md
 ```
