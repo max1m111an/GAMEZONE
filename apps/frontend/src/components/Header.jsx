@@ -54,20 +54,23 @@ function Header({
 
   // Подсветка-«ползунок» под активным пунктом меню
   useLayoutEffect(() => {
+    const nav = navRef.current;
+    const link = nav.querySelector("a.active");
+    if (!link) {
+      setIndicator((prev) => ({ ...prev, ready: false }));
+      return;
+    }
+
     function measure() {
-      const nav = navRef.current;
-      const link = nav?.querySelector("a.active");
-      if (!nav || !link) {
-        setIndicator((prev) => ({ ...prev, ready: false }));
-        return;
-      }
       setIndicator({ left: link.offsetLeft, width: link.offsetWidth, ready: true });
     }
 
     measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [activeItem, isMenuOpen]);
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    observer.observe(link);
+    return () => observer.disconnect();
+  }, [activeItem, navItems]);
 
   useEffect(() => {
     if (!isMenuOpen) return undefined;
@@ -89,25 +92,20 @@ function Header({
 
   return (
     <header className={headerClass}>
-      <Link
-        to={navItems[0].to}
-        className="brand"
-        onClick={() => setIsMenuOpen(false)}
+      <button
+        type="button"
+        className="burger"
+        aria-label={isMenuOpen ? "Закрыть меню" : "Открыть меню"}
+        aria-expanded={isMenuOpen}
+        aria-controls="main-nav"
+        onClick={() => setIsMenuOpen((open) => !open)}
       >
-        <span className="brand-logo" aria-hidden="true">
-          <Icon name="gamepad" size={26} />
-        </span>
-        <h1 className="glitch" data-text={title}>
-          {title}
-        </h1>
-      </Link>
+        <span />
+        <span />
+        <span />
+      </button>
 
-      <span id="live-clock">
-        <span className="clock-dot" aria-hidden="true" />
-        {time}
-      </span>
-
-      <nav className="nav" ref={navRef} aria-label="Основное меню">
+      <nav id="main-nav" className="nav" ref={navRef} aria-label="Основное меню">
         <span
           className={indicator.ready ? "nav-indicator is-ready" : "nav-indicator"}
           style={{
@@ -129,37 +127,45 @@ function Header({
         ))}
       </nav>
 
-      <div className="header-actions">
-        {account && (
-          <div className="header-account" onClick={() => setIsMenuOpen(false)}>
-            {account}
-          </div>
-        )}
+      <span id="live-clock">
+        <span className="clock-dot" aria-hidden="true" />
+        {time}
+      </span>
 
-        <button
-          type="button"
-          className={bump ? "fav-counter is-bumping" : "fav-counter"}
-          onClick={() => {
-            setIsMenuOpen(false);
-            onFavoritesClick();
-          }}
-          aria-label={`Избранное: ${favoritesCount}`}
-        >
-          <Icon name="heart" size={18} />
-          <span>{favoritesCount}</span>
-        </button>
+      <div className="header-end">
+        <div className="header-actions">
+          {account && (
+            <div className="header-account" onClick={() => setIsMenuOpen(false)}>
+              {account}
+            </div>
+          )}
 
-        <button
-          type="button"
-          className="burger"
-          aria-label={isMenuOpen ? "Закрыть меню" : "Открыть меню"}
-          aria-expanded={isMenuOpen}
-          onClick={() => setIsMenuOpen((open) => !open)}
+          <button
+            type="button"
+            className={bump ? "fav-counter is-bumping" : "fav-counter"}
+            onClick={() => {
+              setIsMenuOpen(false);
+              onFavoritesClick();
+            }}
+            aria-label={`Избранное: ${favoritesCount}`}
+          >
+            <Icon name="heart" size={18} />
+            <span>{favoritesCount}</span>
+          </button>
+        </div>
+        <Link
+          to={navItems[0].to}
+          className="brand"
+          aria-label={title}
+          onClick={() => setIsMenuOpen(false)}
         >
-          <span />
-          <span />
-          <span />
-        </button>
+          <span className="brand-logo" aria-hidden="true">
+            <Icon name="gamepad" size={26} />
+          </span>
+          <h1 className="glitch" data-text={title}>
+            {title}
+          </h1>
+        </Link>
       </div>
     </header>
   );
