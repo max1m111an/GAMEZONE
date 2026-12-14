@@ -1,9 +1,11 @@
-# fastapi_react_service
+# GameZone
 
-Template repository for a full-stack service: **FastAPI + React + PostgreSQL + Nginx**, wired for Docker Compose.
+Web application for a gaming club: game catalog, club services, booking promo, and an admin panel.
 
-- **Backend** — FastAPI (async SQLAlchemy + asyncpg) served by Uvicorn.
-- **Frontend** — React + Vite SPA (auth via Supabase, API via FastAPI).
+The project is a full-stack SPA built with **FastAPI + React + PostgreSQL + Nginx**, wired for Docker Compose.
+
+- **Frontend** — React + Vite SPA. Public pages (home, about, catalog, promo, request form) plus Supabase auth (sign in / sign up / profile).
+- **Backend** — FastAPI (async SQLAlchemy + asyncpg) served by Uvicorn. Provides CRUD API for games, services, and game-service links.
 - **Database** — PostgreSQL; schema is created from SQLAlchemy models on backend startup.
 - **Nginx** — single entry point: proxies `/api`, `/docs`, `/openapi.json`, `/hello` to the backend and `/` to the frontend.
 - **Adminer** — lightweight DB web UI.
@@ -35,7 +37,7 @@ docker compose logs -f
 docker compose down -v
 ```
 
-Open <http://localhost> — the React app is served through Nginx and talks to the API at `/api`.
+Open <http://localhost> — the GameZone app is served through Nginx and talks to the API at `/api`.
 
 ### Frontend via npm (local dev)
 
@@ -60,7 +62,7 @@ Useful URLs:
 
 | URL                             | What it is                                                            |
 | ------------------------------- | --------------------------------------------------------------------- |
-| <http://localhost/>             | React application (via Nginx)                                         |
+| <http://localhost/>             | GameZone web app (via Nginx)                                          |
 | <http://localhost/docs>         | Swagger UI                                                            |
 | <http://localhost/openapi.json> | OpenAPI schema                                                        |
 | <http://localhost:3000/>        | Frontend container directly                                           |
@@ -77,16 +79,16 @@ Local frontend dev is run via npm (`make front-up`), not via a separate Compose 
 
 ## Frontend pages
 
-| Route        | Access         | Description                                      |
-| ------------ | -------------- | ------------------------------------------------ |
-| `/`          | public         | Home: hero, features, catalog, favorites, promo  |
-| `/about`     | public         | About page                                       |
-| `/login`     | public         | Sign in (Supabase)                               |
-| `/register`  | public         | Sign up (Supabase)                               |
-| `/profile`   | authenticated  | Profile: update name/phone and email (Supabase)  |
-| `/admin`     | authenticated  | Admin: CRUD for games/services/game-services + SQL dump export |
+| Route        | Access         | Description                                                       |
+| ------------ | -------------- | ----------------------------------------------------------------- |
+| `/`          | public         | Home: hero, features, games catalog, favorites, promo, reviews, FAQ, request form |
+| `/about`     | public         | About GameZone                                                    |
+| `/login`     | public         | Sign in (Supabase)                                                |
+| `/register`  | public         | Sign up (Supabase)                                                |
+| `/profile`   | authenticated  | Profile: update name/phone and email (Supabase)                  |
+| `/admin`     | authenticated  | Admin panel: CRUD for games/services/game-service links + SQL dump export |
 
-Main navigation includes "Администрирование" only for authenticated users. The header also shows account actions ("Войти"/"Регистрация" or "Личный кабинет"/"Выйти").
+Main navigation shows "Администрирование" only for authenticated users. The header shows account actions ("Войти"/"Регистрация" or "Личный кабинет"/"Выйти").
 
 ## API
 
@@ -98,12 +100,12 @@ Main navigation includes "Администрирование" only for authentic
 | `POST` | `/api/games`                | yes  | Create a game                                |
 | `PUT`  | `/api/games/{id}`           | yes  | Update own game                              |
 | `DELETE` | `/api/games/{id}`         | yes  | Delete own game                              |
-| `GET`  | `/api/services`             | no   | List services                                |
+| `GET`  | `/api/services`             | no   | List club services                           |
 | `GET`  | `/api/services/{id}`        | no   | Get one service                              |
 | `POST` | `/api/services`             | yes  | Create a service                             |
 | `PUT`  | `/api/services/{id}`        | yes  | Update own service                           |
 | `DELETE` | `/api/services/{id}`      | yes  | Delete own service                           |
-| `GET`  | `/api/game-services`        | no   | List links (includes `game_title`/`service_title`) |
+| `GET`  | `/api/game-services`        | no   | List game-service links (includes `game_title`/`service_title`) |
 | `GET`  | `/api/game-services/{id}`   | no   | Get one link                                 |
 | `POST` | `/api/game-services`        | yes  | Create a link                                |
 | `PUT`  | `/api/game-services/{id}`   | yes  | Update own link                              |
@@ -177,9 +179,8 @@ python -m uvicorn apps.backend.main:app --reload --port 8080
 
 ```bash
 cd apps/frontend
-copy ..\..\.env.example ..\..\.env   # if needed
 npm install
-npm run dev                          # http://localhost:3000, /api proxied to :8080
+npm run dev                     # http://localhost:3000, /api proxied to :8080
 ```
 
 Vite reads `.env` from the repository root (`envDir` in `apps/frontend/vite.config.js`), so frontend and backend share the same `SUPABASE_URL` and `SUPABASE_KEY`.
@@ -247,7 +248,7 @@ make deps-update
 ## Project structure
 
 ```text
-fastapi_react_service/
+GAMEZONE/
 ├── apps/
 │   ├── backend/                     # FastAPI application
 │   │   ├── main.py                  # app entrypoint, CORS, error handlers, /hello
