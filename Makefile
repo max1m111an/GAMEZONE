@@ -83,7 +83,7 @@ up: ensure-env ## Build and start everything (full Docker stack)
 	$(DC_ALL) up --build -d
 
 .PHONY: stop
-all-stop: ## Stop all services
+stop: ## Stop all services
 	$(DC_ALL) stop
 
 .PHONY: down
