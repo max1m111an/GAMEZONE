@@ -1,13 +1,14 @@
 # GameZone
 
-Web application for a gaming club: game catalog, club services, booking promo, and an admin panel.
+GameZone lets gaming club visitors browse games and services, save favorites and book sessions. Staff can manage the catalog and track attendance.
 
 The project is a full-stack SPA built with **FastAPI + React + PostgreSQL + Nginx**, wired for Docker Compose.
 
-- **Frontend** — React + Vite SPA. Public pages (home, about, catalog, promo, request form) plus Supabase auth (sign in / sign up / profile).
-- **Backend** — FastAPI (async SQLAlchemy + asyncpg) served by Uvicorn. Provides CRUD API for games, services, and game-service links.
-- **Database** — PostgreSQL; schema is created from SQLAlchemy models on backend startup.
-- **Nginx** — single entry point: proxies `/api`, `/docs`, `/openapi.json`, `/hello` to the backend and `/` to the frontend.
+- **Frontend** — React + Vite SPA with public pages, a personal account and an admin panel.
+- **Supabase Auth** handles registration, sign-in, email changes, sessions and token verification.
+- **Backend** — FastAPI on Uvicorn, using async SQLAlchemy and asyncpg. It takes the owner ID from the verified Supabase token.
+- **Local PostgreSQL** stores games, services, game-service links, bookings, profiles, favorite games and club attendance. FastAPI initializes the schema at startup.
+- **Nginx** routes `/api/`, `/uploads/`, `/docs`, `/redoc`, `/openapi.json` and `/hello` to FastAPI and serves the SPA through the frontend container.
 - **Adminer** — lightweight DB web UI.
 
 ## Table of contents
@@ -16,6 +17,7 @@ The project is a full-stack SPA built with **FastAPI + React + PostgreSQL + Ngin
 - [Services and ports](#services-and-ports)
 - [Frontend pages](#frontend-pages)
 - [API](#api)
+- [Avatar storage](#avatar-storage)
 - [Environment variables](#environment-variables)
 - [Development](#development)
 - [Make targets](#make-targets)
@@ -23,21 +25,23 @@ The project is a full-stack SPA built with **FastAPI + React + PostgreSQL + Ngin
 
 ## Quick start
 
-```bash
-# create .env from template (also done automatically by make targets)
-copy .env.example .env
+From the repository root, create the environment file if needed (PowerShell).
 
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+For sign-in, profiles and administration, set `SUPABASE_URL` and `SUPABASE_KEY` in `.env` before building. Use the project URL and publishable key from the same Supabase project. Leave both blank to run the public catalog with authentication disabled.
+
+```bash
 # start the whole stack in Docker (build + run in background)
 docker compose up --build -d
 
 # follow logs
 docker compose logs -f
-
-# stop and remove containers (drops DB volume!)
-docker compose down -v
 ```
 
-Open <http://localhost> — the GameZone app is served through Nginx and talks to the API at `/api`.
+Open <http://localhost> for the full app. Use `docker compose stop` to stop the stack. The PostgreSQL volume and the host's `uploads/` directory persist across container rebuilds.
 
 ### Frontend via npm (local dev)
 
@@ -46,7 +50,7 @@ make front-install   # npm ci
 make front-up        # Vite dev server on http://localhost:3000
 ```
 
-The Vite dev server proxies `/api`, `/docs`, `/openapi.json`, `/hello` to `http://localhost:8080` (see `apps/frontend/vite.config.js`). Start the backend separately (`make back-up` or local uvicorn).
+The Vite dev server proxies `/api`, `/uploads`, `/docs`, `/openapi.json` and `/hello` to `http://localhost:8080` (see `apps/frontend/vite.config.js`). Start the backend separately (`make back-up` or local Uvicorn).
 
 ## Services and ports
 
@@ -65,7 +69,7 @@ Useful URLs:
 | <http://localhost/>             | GameZone web app (via Nginx)                                          |
 | <http://localhost/docs>         | Swagger UI                                                            |
 | <http://localhost/openapi.json> | OpenAPI schema                                                        |
-| <http://localhost:3000/>        | Frontend container directly                                           |
+| <http://localhost:3000/>        | Vite during local development, or static files only in the full Docker stack |
 | <http://localhost:8081/>        | Adminer (System: `PostgreSQL`, Server: `database`, User: `admin`, DB: `mydb`) |
 
 Compose files:
@@ -85,48 +89,75 @@ Local frontend dev is run via npm (`make front-up`), not via a separate Compose 
 | `/about`     | public         | About GameZone                                                    |
 | `/login`     | public         | Sign in (Supabase)                                                |
 | `/register`  | public         | Sign up (Supabase)                                                |
-| `/profile`   | authenticated  | Profile: update name/phone and email (Supabase)                  |
-| `/admin`     | authenticated  | Admin panel: CRUD for games/services/game-service links + SQL dump export |
+| `/profile`   | authenticated  | Contact details, avatar, email, favorite games and bookings |
+| `/admin`     | authenticated  | Catalog management, SQL export and club monitoring |
+| `/games`, `/services`, `/game-services` | redirect | Legacy links redirect to `/admin` |
 
-Main navigation shows "Администрирование" only for authenticated users. The header shows account actions ("Войти"/"Регистрация" or "Личный кабинет"/"Выйти").
+Guests opening `/profile` or `/admin` go to `/login` and return to the requested page after sign-in. Any signed-in user can open the admin panel and mark arrivals. GameZone currently has no separate admin role.
+
+### Personal account
+
+- **Contact details.** The profile header shows the avatar, name, email and phone. Name and phone edits go to the local `profiles` table. Missing values fall back to existing Supabase user metadata. Supabase Auth handles email changes and any required confirmation.
+- **Favorite games.** The catalog and profile share the signed-in user's favorites by game ID. On sign-in, GameZone matches legacy titles from `gamezone-favorites` in browser storage against the catalog. It removes each migrated game from browser storage once the server confirms it. Favorite services stay in the browser.
+- **Bookings.** Under “Мои записи”, choose a game, active service, date, local time and zone. The list shows active and cancelled sessions. Cancelling keeps the record in the user's history.
+
+### Club monitoring
+
+Open **Администрирование → Мониторинг**. Each card shows the seat, zone, guest, game, elapsed time and arrival status. Select **Отметить** to save an arrival in `club_checkins`. The tab fetches the latest snapshot every five seconds while open and displays the time of the last successful refresh.
+
+When `club_checkins` is empty, the first request generates six sample visits across zones A, B, C and VIP. It uses catalog games when available and fallback titles otherwise. PostgreSQL retains the sample visits and check-ins across polls and reloads. The monitor reads attendance independently of personal bookings.
 
 ## API
+
+See [Swagger UI](http://localhost/docs) for request and response schemas. The frontend uses `/api`. All routes listed under `/api/` below also accept the `/api/v1/` prefix, except the already versioned legacy `/api/v1/users` route.
+
+For protected routes, send `Authorization: Bearer <supabase-access-token>`. A missing or invalid token returns HTTP 401 with `{"error": "..."}`. Profile, favorite and booking operations are scoped to the current user. Club attendance is shared among signed-in users.
+
+### Profile, favorites, bookings and attendance
+
+All endpoints in this table require authentication.
+
+| Method | Path | Behavior |
+| ------ | ---- | -------- |
+| GET | `/api/profile` | Return the local profile, creating it on first access. |
+| PUT | `/api/profile` | Update `full_name` and/or `phone`. Omitted fields keep their values. |
+| POST | `/api/profile/avatar` | Upload a multipart `file` and receive `avatar_url`. |
+| GET | `/api/favorites` | List favorites with `game_id`, `created_at` and a nested `game` object. |
+| POST | `/api/favorites` | Add `{"game_id": 1}`. Repeating the request returns the same favorite. |
+| DELETE | `/api/favorites/{game_id}` | Remove the game from favorites. Returns 204. |
+| GET | `/api/bookings/my` | List dated bookings with game and service titles, newest first. |
+| POST | `/api/bookings` | Create an active booking with `game_id`, `service_id`, `session_date`, `session_time` and `room`. Returns 201. |
+| PATCH | `/api/bookings/{id}/cancel` | Set the booking status to `cancelled`. |
+| GET | `/api/club/monitor` | Return seat and guest details, game, start time, elapsed minutes and arrival status. |
+| POST | `/api/club/monitor/{id}/checkin` | Set `is_present` to true for the monitor row ID and return the updated row. |
+
+### Catalog and legacy routes
+
+The `game_services` table holds both undated catalog links and dated bookings. Public `/api/game-services` reads and catalog edits only cover undated links. Catalog writes require sign-in, and only the owner can update or delete a row. Rows with a null owner are read-only.
 
 | Method | Path                        | Auth | Description                                  |
 | ------ | --------------------------- | ---- | -------------------------------------------- |
 | `GET`  | `/hello`                    | no   | Health check, returns `{"status":200,...}`   |
 | `GET`  | `/api/games`                | no   | List games                                   |
-| `GET`  | `/api/games/{id}`           | no   | Get one game                                 |
+| `GET`  | `/api/games/{item_id}`           | no   | Get one game                                 |
 | `POST` | `/api/games`                | yes  | Create a game                                |
-| `PUT`  | `/api/games/{id}`           | yes  | Update own game                              |
-| `DELETE` | `/api/games/{id}`         | yes  | Delete own game                              |
+| `PUT`  | `/api/games/{item_id}`           | yes  | Update own game                              |
+| `DELETE` | `/api/games/{item_id}`         | yes  | Delete own game                              |
 | `GET`  | `/api/services`             | no   | List club services                           |
-| `GET`  | `/api/services/{id}`        | no   | Get one service                              |
+| `GET`  | `/api/services/{item_id}`        | no   | Get one service                              |
 | `POST` | `/api/services`             | yes  | Create a service                             |
-| `PUT`  | `/api/services/{id}`        | yes  | Update own service                           |
-| `DELETE` | `/api/services/{id}`      | yes  | Delete own service                           |
+| `PUT`  | `/api/services/{item_id}`        | yes  | Update own service                           |
+| `DELETE` | `/api/services/{item_id}`      | yes  | Delete own service                           |
 | `GET`  | `/api/game-services`        | no   | List game-service links (includes `game_title`/`service_title`) |
-| `GET`  | `/api/game-services/{id}`   | no   | Get one link                                 |
+| `GET`  | `/api/game-services/{item_id}`   | no   | Get one link                                 |
 | `POST` | `/api/game-services`        | yes  | Create a link                                |
-| `PUT`  | `/api/game-services/{id}`   | yes  | Update own link                              |
-| `DELETE` | `/api/game-services/{id}` | yes  | Delete own link                              |
+| `PUT`  | `/api/game-services/{item_id}`   | yes  | Update own link                              |
+| `DELETE` | `/api/game-services/{item_id}` | yes  | Delete own link                              |
 | `POST` | `/api/v1/users`             | no   | Create a local DB user (`username`, `email`, `password`) |
 
-The same CRUD endpoints are also available under `/api/v1/games`, `/api/v1/services`, and `/api/v1/game-services`. The frontend uses the unversioned `/api/...` paths.
+The legacy `POST /api/v1/users` endpoint writes a local user record. Use `/register` to create a Supabase account for the SPA.
 
-Reads are public. Writes require a Supabase access token in the `Authorization` header (`Bearer <token>`). The backend verifies the token via Supabase Auth and stores the Supabase user id in `user_id`. Only the owner can update/delete a row; rows with `user_id = NULL` are read-only.
-
-Errors are returned as `{"error": "..."}`. Successful create returns `201`.
-
-Example (local user record):
-
-```bash
-curl -X POST http://localhost/api/v1/users \
-  -H "Content-Type: application/json" \
-  -d '{"username":"john","email":"john@example.com","password":"secret"}'
-```
-
-Example (authenticated write; token from browser Supabase session):
+Example of an authenticated catalog write using a Supabase session token:
 
 ```bash
 curl -X POST http://localhost/api/games \
@@ -134,6 +165,12 @@ curl -X POST http://localhost/api/games \
   -H "Authorization: Bearer <supabase-access-token>" \
   -d '{"title":"Dota 2","genre":"moba","price":300,"rating":4.7,"match_format":"5x5","is_hot":true}'
 ```
+
+## Avatar storage
+
+Send a JPEG, PNG or WebP image as the `file` field of a `multipart/form-data` request. The API accepts up to 5 MiB and 20 megapixels. It scales the image to fit within 1024 × 1024 pixels and saves a WebP file under `uploads/avatars/` at the repository root.
+
+PostgreSQL stores the relative URL in `profiles.avatar_url`. FastAPI serves the file publicly at `/uploads/avatars/<filename>.webp`. Both Compose files bind `./uploads` to `/app/uploads` in the FastAPI container. Include this directory alongside the PostgreSQL volume in backups.
 
 ## Environment variables
 
@@ -155,7 +192,9 @@ All variables live in `.env` (see `.env.example`).
 | `ADMINER_PORT`  | `8081`               | adminer           | Adminer host port                                       |
 | `FRONTEND_PORT` | `3000`               | frontend          | Frontend container host port                            |
 
-`DB_HOST`/`DB_PORT` are overridden in compose files so containers reach the DB by service name; `.env` values are convenient for local non-Docker runs.
+Compose sets the backend's database address to `database:5432`. Local processes use the host and port in `.env`.
+
+Docker embeds the public Supabase settings in the frontend build. After changing them, run `docker compose up --build -d frontend fastapi`. For local development, restart Vite and FastAPI.
 
 ## Development
 
@@ -184,8 +223,6 @@ npm run dev                     # http://localhost:3000, /api proxied to :8080
 ```
 
 Vite reads `.env` from the repository root (`envDir` in `apps/frontend/vite.config.js`), so frontend and backend share the same `SUPABASE_URL` and `SUPABASE_KEY`.
-
-Auth/profile pages use Supabase. Without valid Supabase credentials, sign-in/sign-up/profile actions will fail with a configuration or auth error.
 
 ### Build the frontend bundle
 
@@ -225,7 +262,7 @@ make logs          # follow logs of all services
 make ps            # container status
 make restart       # restart all services
 make back-up       # backend stack only (docker-compose.back.yml)
-make back-down     # stop backend stack
+make back-down     # remove backend stack and its volumes
 make back-logs     # follow backend logs
 
 # Frontend (npm)
@@ -259,6 +296,10 @@ GAMEZONE/
 │   │   │   ├── games.py             # /games endpoints
 │   │   │   ├── services.py          # /services endpoints
 │   │   │   ├── game_services.py     # /game-services endpoints
+│   │   │   ├── profile.py           # profile and avatar uploads
+│   │   │   ├── favorites.py         # favorite games
+│   │   │   ├── bookings.py          # personal bookings and cancellation
+│   │   │   ├── club.py              # monitoring and check-ins
 │   │   │   └── user.py              # POST /api/v1/users
 │   │   └── schemas/                 # Pydantic request/response models
 │   └── frontend/                    # React + Vite application
@@ -271,11 +312,11 @@ GAMEZONE/
 │           ├── app/                 # layout, navigation, toasts, party mode
 │           ├── components/          # shared UI (Header, Catalog, Hero, etc.)
 │           ├── features/
-│           │   ├── admin/           # admin CRUD pages + SQL dump export
+│           │   ├── admin/           # catalog CRUD, SQL export and club monitor
 │           │   ├── auth/            # Supabase auth, login/register, guard
 │           │   ├── catalog/         # genre constants
 │           │   ├── home/            # home page + favorites hook
-│           │   └── profile/         # profile page
+│           │   └── profile/         # profile, avatar, favorites and bookings
 │           ├── hooks/               # reusable hooks
 │           └── shared/              # API helpers, shared styles
 ├── database/
@@ -286,7 +327,11 @@ GAMEZONE/
 │       ├── user.py
 │       ├── game.py
 │       ├── service.py
+│       ├── profile.py
+│       ├── favorite.py
+│       ├── club_presence.py
 │       └── game_service.py
+├── uploads/avatars/                 # runtime files on the host
 ├── nginx/                           # Nginx configs
 ├── .env.example
 ├── Dockerfile                       # multi-stage: fastapi/frontend/database/adminer/nginx
