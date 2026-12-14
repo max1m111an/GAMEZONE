@@ -10,3 +10,18 @@
 .auth-page.panel { width: min(28rem, calc(100% - 2rem)); margin: 3rem auto; }
 .auth-page form { display: grid; gap: 1rem; margin: 1rem 0; }
 .account-menu, .auth-page a { color: var(--cyan); }
+
+body:has(> #root > .auth-page) {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#root:has(> .auth-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-page + footer {
+  margin-top: auto;
+}
