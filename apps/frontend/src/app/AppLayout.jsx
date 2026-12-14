@@ -41,10 +41,12 @@ export default function AppLayout() {
         onFavoritesClick={goToFavorites}
       />
 
-      <Outlet context={{
-        goToSection: navigation.goToSection, notify, favorites,
-        selectedFeatureIds, setSelectedFeatureIds, couponGranted, setCouponGranted, openRules,
-      }} />
+      <div className="app-main">
+        <Outlet context={{
+          goToSection: navigation.goToSection, notify, favorites,
+          selectedFeatureIds, setSelectedFeatureIds, couponGranted, setCouponGranted, openRules,
+        }} />
+      </div>
 
       <Footer onSecret={party.toggle} />
       <Toasts toasts={toasts} onDismiss={dismiss} />

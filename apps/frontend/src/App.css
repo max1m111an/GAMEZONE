@@ -525,6 +525,7 @@ form input[type="radio"] {
 
 footer {
     position: relative;
+    margin-top: auto;
     padding: 32px;
     font-size: 13px;
     text-align: center;
@@ -542,11 +543,19 @@ footer {
 #root {
     width: auto;
     max-width: none;
-    min-height: auto;
+    min-height: calc(100vh - 76px);
+    min-height: calc(100dvh - 76px);
     margin: 0;
     text-align: initial;
     border-inline: none;
-    display: block;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-main {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
 }
 
 /* Сброс стилей шаблона Vite, чтобы заголовки выглядели как в ЛР2 */
