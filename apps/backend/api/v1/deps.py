@@ -1,9 +1,7 @@
 """Проверка пользователя Supabase по Bearer-токену.
 
-Фронтенд (apps/frontend/src/components/Auth.jsx) логинится через Supabase и
-отправляет access_token в заголовке Authorization. Бэкенд проверяет токен тем
-же способом, что и lab7/server.js (`publicDb.auth.getUser(token)`), но без
-Node-клиента — обычным запросом к Supabase Auth API.
+Фронтенд отправляет токен сессии в заголовке Authorization.
+Бэкенд проверяет его запросом к Supabase Auth API.
 """
 
 import json

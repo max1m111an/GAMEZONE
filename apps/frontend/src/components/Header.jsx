@@ -13,7 +13,6 @@ function Header({
   title,
   navItems,
   activeItem,
-  onNavigate,
   favoritesCount,
   onFavoritesClick,
   account,
@@ -93,10 +92,7 @@ function Header({
       <Link
         to={navItems[0].to}
         className="brand"
-        onClick={() => {
-          setIsMenuOpen(false);
-          onNavigate(navItems[0]);
-        }}
+        onClick={() => setIsMenuOpen(false)}
       >
         <span className="brand-logo" aria-hidden="true">
           <Icon name="gamepad" size={26} />
@@ -125,10 +121,8 @@ function Header({
             key={item.target}
             to={item.to}
             className={item.label === activeItem ? "active" : ""}
-            onClick={() => {
-              setIsMenuOpen(false);
-              onNavigate(item);
-            }}
+            aria-current={item.label === activeItem ? (item.to.includes("#") ? "location" : "page") : undefined}
+            onClick={() => setIsMenuOpen(false)}
           >
             {item.label}
           </Link>

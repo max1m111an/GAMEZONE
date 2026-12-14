@@ -1,16 +1,8 @@
+import { GENRES } from "../features/catalog/genres.js";
 import { memo, useMemo } from "react";
 import Reveal from "./Reveal.jsx";
 import Icon from "./Icon.jsx";
 import useDelayedLoading from "../hooks/useDelayedLoading.js";
-
-export const GENRES = [
-  { id: "all", label: "Все" },
-  { id: "shooter", label: "Шутеры" },
-  { id: "moba", label: "MOBA" },
-  { id: "fighting", label: "Файтинги" },
-  { id: "racing", label: "Гонки" },
-  { id: "sport", label: "Спорт" },
-];
 
 const GENRE_LABEL = Object.fromEntries(GENRES.map((g) => [g.id, g.label]));
 

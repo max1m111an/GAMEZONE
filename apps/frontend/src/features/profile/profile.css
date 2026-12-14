@@ -1,0 +1,84 @@
+.profile-page {
+  max-width: 860px;
+  padding: clamp(32px, 7vw, 72px) 20px;
+}
+
+.profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.profile-heading h2 {
+  margin: 0;
+  text-align: left;
+}
+
+.profile-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  height: 46px;
+  color: var(--cyan);
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  border-radius: 12px;
+}
+
+.profile-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.profile-card {
+  margin: 0;
+}
+
+.profile-card h3 {
+  margin: 0 0 20px;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.profile-current-email {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.profile-current-email strong {
+  color: var(--text);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.profile-form {
+  display: grid;
+  gap: 16px;
+  max-width: none;
+  margin: 0;
+}
+
+.profile-form .btn {
+  justify-self: start;
+  margin: 0;
+}
+
+.profile-status {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 14px;
+}
+
+.profile-status:empty {
+  display: none;
+}
+
+.profile-status.status-error {
+  color: #ff829f;
+}

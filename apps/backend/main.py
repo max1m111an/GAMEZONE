@@ -35,8 +35,7 @@ app.include_router(frontend_router)
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(_: Request, exc: HTTPException):
-    # Фронтенд читает текст ошибки из поля `error` (см. api() в App.jsx),
-    # а не из стандартного для FastAPI `detail`.
+    # Клиент API читает текст ошибки из поля `error`.
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": exc.detail},

@@ -1,0 +1,57 @@
+.panel {
+    margin-bottom: 28px;
+    padding: 24px;
+    background: rgba(13, 16, 32, 0.82);
+    border: 1px solid rgba(0, 229, 255, 0.22);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.form-field > span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #e8ecff;
+    background-color: #0d1020;
+    border: 1px solid #2c3566;
+    border-radius: 8px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.form-field input,
+.form-field select {
+    height: 42px;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.18);
+}
+
+.form-field textarea {
+    resize: vertical;
+}
+
+@media (max-width: 640px) {
+    .panel {
+        padding: 16px;
+    }
+}
