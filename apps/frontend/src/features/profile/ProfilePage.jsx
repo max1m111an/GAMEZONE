@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
+import { accountApi, uploadUrl } from "../../shared/api/request.js";
+import Bookings from "./Bookings.jsx";
 import Icon from "../../components/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { updateAccount } from "../auth/authClient.js";
@@ -16,18 +19,13 @@ function FormStatus({ status }) {
   );
 }
 
-function ProfileForm({ user }) {
+function ProfileForm({ user, details, onSave, loading }) {
   const [detailsDraft, setDetailsDraft] = useState({});
   const [emailDraft, setEmailDraft] = useState("");
   const [busy, setBusy] = useState("");
   const [detailsStatus, setDetailsStatus] = useState(EMPTY_STATUS);
   const [emailStatus, setEmailStatus] = useState(EMPTY_STATUS);
 
-  const metadata = user.user_metadata;
-  const details = {
-    fullName: typeof metadata?.full_name === "string" ? metadata.full_name : "",
-    phone: typeof metadata?.contact_phone === "string" ? metadata.contact_phone : "",
-  };
   const draft = { ...details, ...detailsDraft };
   const fullName = draft.fullName.trim();
   const phone = draft.phone.trim();
@@ -41,7 +39,7 @@ function ProfileForm({ user }) {
 
   async function saveDetails(event) {
     event.preventDefault();
-    if (busy || !detailsChanged) return;
+    if (loading || busy || !detailsChanged) return;
     if (phone && (!/^\+?[\d\s()-]+$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g, "")))) {
       setDetailsStatus({ text: "Укажите номер телефона из 7–15 цифр.", error: true });
       return;
@@ -50,10 +48,7 @@ function ProfileForm({ user }) {
     setBusy("details");
     setDetailsStatus(EMPTY_STATUS);
     try {
-      const data = {};
-      if (fullName !== details.fullName) data.full_name = fullName;
-      if (phone !== details.phone) data.contact_phone = phone;
-      await updateAccount({ data });
+      await onSave({ full_name: fullName, phone });
       setDetailsDraft({});
       setDetailsStatus({ text: "Персональные данные сохранены." });
     } catch (error) {
@@ -98,7 +93,7 @@ function ProfileForm({ user }) {
               maxLength={100}
               value={draft.fullName}
               onChange={(event) => changeDetail("fullName", event.target.value)}
-              disabled={Boolean(busy)}
+              disabled={loading || Boolean(busy)}
             />
           </label>
           <label className="form-field">
@@ -110,10 +105,10 @@ function ProfileForm({ user }) {
               maxLength={32}
               value={draft.phone}
               onChange={(event) => changeDetail("phone", event.target.value)}
-              disabled={Boolean(busy)}
+              disabled={loading || Boolean(busy)}
             />
           </label>
-          <button type="submit" className="btn" disabled={Boolean(busy) || !detailsChanged}>
+          <button type="submit" className="btn" disabled={loading || Boolean(busy) || !detailsChanged}>
             {busy === "details" ? "Сохраняем…" : "Сохранить данные"}
           </button>
           <FormStatus status={detailsStatus} />
@@ -157,16 +152,128 @@ function ProfileForm({ user }) {
   );
 }
 
+function ProfileSummary({ user, profile, details, onUpload, loading }) {
+  const fileInput = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [status, setStatus] = useState(EMPTY_STATUS);
+  const [failedUrl, setFailedUrl] = useState(null);
+
+  async function upload(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file || uploading) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setStatus({ text: "Выберите JPEG, PNG или WebP до 5 МиБ.", error: true });
+      return;
+    }
+    setUploading(true);
+    setStatus(EMPTY_STATUS);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const { avatar_url } = await accountApi(user.id, "/profile/avatar", { method: "POST", body });
+      onUpload(avatar_url);
+      setStatus({ text: "Фото обновлено." });
+    } catch (error) {
+      setStatus({ text: error.message, error: true });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <section className="panel profile-card profile-summary">
+      <div className="profile-avatar">
+        {profile?.avatar_url && failedUrl !== profile.avatar_url
+          ? <img src={uploadUrl(profile.avatar_url)} alt="Аватар" onError={() => setFailedUrl(profile.avatar_url)} />
+          : <Icon name="users" size={38} />}
+      </div>
+      <div className="profile-identity">
+        <strong>{details.fullName || user.email?.split("@")[0]}</strong>
+        <span>{user.email}</span>
+        {details.phone && <span>{details.phone}</span>}
+      </div>
+      <div className="profile-upload">
+        <input hidden ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
+        <button className="btn btn-outline" disabled={loading || uploading} onClick={() => fileInput.current.click()}>
+          {uploading ? "Загрузка…" : profile?.avatar_url ? "Сменить фото" : "Загрузить фото"}
+        </button>
+        <small>JPEG, PNG или WebP до 5 МиБ</small>
+        <FormStatus status={status} />
+      </div>
+    </section>
+  );
+}
+
+function FavoriteGames({ favorites }) {
+  return (
+    <section className="panel profile-card">
+      <h3>Избранное</h3>
+      {favorites.error && (
+        <p role="alert">{favorites.error} <button className="link-button" onClick={favorites.retry}>Повторить</button></p>
+      )}
+      {!favorites.games.length && !favorites.error && (
+        favorites.busy ? <p>Загружаем игры…</p> : <p>Добавьте игры в избранное из <Link to="/#catalog">каталога</Link>.</p>
+      )}
+      <ul className="profile-list">
+        {favorites.games.map((game) => (
+          <li key={game.id}>
+            <strong>{game.title}</strong>
+            <button className="link-button" disabled={favorites.busy} onClick={() => favorites.remove(game)}>
+              Удалить
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function ProfilePage() {
   const { user } = useAuth();
+  const { favorites, notify } = useOutletContext();
+  const [profile, setProfile] = useState(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const metadata = user.user_metadata;
+  const details = {
+    fullName: profile?.full_name ?? (typeof metadata?.full_name === "string" ? metadata.full_name : ""),
+    phone: profile?.phone ?? (typeof metadata?.contact_phone === "string" ? metadata.contact_phone : ""),
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    accountApi(user.id, "/profile", { signal })
+      .then((data) => { if (!signal.aborted) setProfile(data); })
+      .catch((err) => { if (!signal.aborted) setError(err.message); });
+    return () => controller.abort();
+  }, [user.id, attempt]);
+
+  async function saveDetails(body) {
+    const { full_name, phone } = await accountApi(user.id, "/profile", { method: "PUT", body });
+    setProfile((previous) => ({ ...previous, full_name, phone }));
+  }
 
   return (
     <main className="profile-page page-enter">
-      <div className="profile-heading">
-        <span className="profile-icon" aria-hidden="true"><Icon name="users" size={26} /></span>
-        <h2>Личный кабинет</h2>
-      </div>
-      <ProfileForm key={user.id} user={user} />
+      <h2>Личный кабинет</h2>
+      {error && (
+        <p role="alert">{error} <button className="link-button" onClick={() => {
+          setError("");
+          setAttempt((value) => value + 1);
+        }}>Повторить</button></p>
+      )}
+      <ProfileSummary
+        user={user}
+        profile={profile}
+        details={details}
+        loading={!profile}
+        onUpload={(avatar_url) => setProfile((previous) => ({ ...previous, avatar_url }))}
+      />
+      <ProfileForm user={user} details={details} onSave={saveDetails} loading={!profile} />
+      <FavoriteGames favorites={favorites} />
+      <Bookings userId={user.id} notify={notify} />
     </main>
   );
 }

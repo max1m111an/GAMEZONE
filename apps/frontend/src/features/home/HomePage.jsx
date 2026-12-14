@@ -65,23 +65,25 @@ export default function HomePage() {
       <Features
         features={features}
         selectedIds={selectedFeatureIds}
-        favorites={favorites.items}
+        favorites={favorites.localTitles}
         onSelect={selectFeature}
-        onToggleFavorite={favorites.toggle}
+        onToggleFavorite={favorites.toggleService}
         loading={serviceResource.loading}
         error={serviceResource.error}
         onRetry={serviceResource.refresh}
       />
       <Catalog
         games={games}
-        favorites={favorites.items}
-        onToggleFavorite={favorites.toggle}
+        favorites={favorites}
         loading={gameResource.loading}
         error={gameResource.error}
         onRetry={gameResource.refresh}
       />
       <Favorites
         favorites={favorites.items}
+        busy={favorites.busy}
+        error={favorites.error}
+        onRetry={favorites.retry}
         kinds={favoriteKinds}
         onRemove={favorites.remove}
         onClear={favorites.clear}

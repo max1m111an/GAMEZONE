@@ -4,7 +4,7 @@ import Icon from "./Icon.jsx";
 
 const LEAVE_MS = 320;
 
-function Favorites({ favorites, kinds = {}, onRemove, onClear }) {
+function Favorites({ favorites, kinds = {}, onRemove, onClear, busy, error, onRetry }) {
   const [leaving, setLeaving] = useState([]);
   const timers = useRef([]);
 
@@ -14,19 +14,19 @@ function Favorites({ favorites, kinds = {}, onRemove, onClear }) {
   }, []);
 
   // Сначала проигрываем анимацию исчезновения, потом удаляем из состояния
-  function handleRemove(title) {
-    if (leaving.includes(title)) return;
-    setLeaving((prev) => [...prev, title]);
+  function handleRemove(entry) {
+    if (leaving.includes(entry.key)) return;
+    setLeaving((prev) => [...prev, entry.key]);
     timers.current.push(
       setTimeout(() => {
-        onRemove(title);
-        setLeaving((prev) => prev.filter((item) => item !== title));
+        onRemove(entry);
+        setLeaving((prev) => prev.filter((item) => item !== entry.key));
       }, LEAVE_MS)
     );
   }
 
   function handleClear() {
-    setLeaving(favorites);
+    setLeaving(favorites.map((entry) => entry.key));
     timers.current.push(
       setTimeout(() => {
         onClear();
@@ -45,14 +45,15 @@ function Favorites({ favorites, kinds = {}, onRemove, onClear }) {
           </span>
         </h2>
         {favorites.length > 1 && (
-          <button type="button" className="clear-btn" onClick={handleClear}>
+          <button type="button" className="clear-btn" onClick={handleClear} disabled={busy || leaving.length > 0}>
             <Icon name="trash" size={16} />
             Очистить всё
           </button>
         )}
       </div>
 
-      {favorites.length === 0 && (
+      {error && <p role="alert">{error} <button className="link-button" onClick={onRetry}>Повторить</button></p>}
+      {!error && !busy && favorites.length === 0 && (
         <p id="favorites-empty">
           <span className="empty-heart" aria-hidden="true">♡</span>
           Пока пусто — нажмите на сердечко у игры или услуги.
@@ -60,21 +61,22 @@ function Favorites({ favorites, kinds = {}, onRemove, onClear }) {
       )}
 
       <ul id="favorites-list">
-        {favorites.map((title) => (
+        {favorites.map((entry) => (
           <li
-            key={title}
-            data-title={title}
-            className={leaving.includes(title) ? "is-leaving" : ""}
+            key={entry.key}
+            data-title={entry.title}
+            className={leaving.includes(entry.key) ? "is-leaving" : ""}
           >
             <span className="fav-title">
               <Icon name="heart" size={16} className="fav-heart" />
-              {title}
-              {kinds[title] && <span className="fav-kind">{kinds[title]}</span>}
+              {entry.title}
+              <span className="fav-kind">{entry.id ? "игра" : entry.service ? "услуга" : kinds[entry.title]}</span>
             </span>
             <button
               type="button"
               className="remove-fav-btn"
-              onClick={() => handleRemove(title)}
+              disabled={busy || leaving.length > 0}
+              onClick={() => handleRemove(entry)}
             >
               Удалить
             </button>

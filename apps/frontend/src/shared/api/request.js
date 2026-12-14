@@ -1,4 +1,19 @@
+import { getAccessToken } from "../../features/auth/authClient.js";
+
 const API_BASE = import.meta.env.VITE_API_BASE || "/api";
+
+export function uploadUrl(path) {
+  return new URL(path, new URL(API_BASE, window.location.origin)).href;
+}
+
+export async function accountApi(userId, path, { method = "GET", body, signal } = {}) {
+  const token = await getAccessToken(userId);
+  return api(path, {
+    method, signal,
+    headers: { Authorization: `Bearer ${token}` },
+    body: body instanceof FormData ? body : JSON.stringify(body),
+  });
+}
 
 export async function api(path, options = {}) {
   const { headers, ...rest } = options;
@@ -7,7 +22,7 @@ export async function api(path, options = {}) {
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...rest,
-      headers: { "Content-Type": "application/json", ...headers },
+      headers: rest.body instanceof FormData ? headers : { "Content-Type": "application/json", ...headers },
     });
   } catch (err) {
     if (rest.signal?.aborted) throw err;
@@ -20,7 +35,7 @@ export async function api(path, options = {}) {
   try {
     data = await response.json();
   } catch {
-    // сервер может вернуть пустое тело
+    if (response.ok && response.status !== 204) throw new Error("Сервер вернул некорректный ответ.");
   }
 
   if (!response.ok) {

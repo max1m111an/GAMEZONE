@@ -1,9 +1,10 @@
 import { GENRES } from "../catalog/genres.js";
 import useResource from "../../shared/api/useResource.js";
 import EntityPage from "./EntityPage.jsx";
+import { ZONES } from "../../shared/zones.js";
 
 // Зоны клуба — фиксированный перечень, а не свободный текст.
-const ZONE_OPTIONS = ["Зона A", "Зона B", "Зона C", "VIP-зона"].map((zone) => ({
+const ZONE_OPTIONS = ZONES.map((zone) => ({
   value: zone,
   label: zone,
 }));

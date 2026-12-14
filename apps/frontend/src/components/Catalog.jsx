@@ -16,7 +16,7 @@ function initials(title) {
     .toUpperCase();
 }
 
-function GameCard({ game, index, isFavorite, onToggleFavorite }) {
+function GameCard({ game, index, isFavorite, onToggleFavorite, busy }) {
   return (
     <article
       className={`game-card genre-${game.genre}`}
@@ -28,7 +28,8 @@ function GameCard({ game, index, isFavorite, onToggleFavorite }) {
         <button
           type="button"
           className={isFavorite ? "game-fav is-active" : "game-fav"}
-          onClick={() => onToggleFavorite(game.title)}
+          onClick={() => onToggleFavorite(game)}
+          disabled={busy}
           aria-label={isFavorite ? "Убрать из избранного" : "Добавить в избранное"}
           aria-pressed={isFavorite}
         >
@@ -56,7 +57,7 @@ function GameCard({ game, index, isFavorite, onToggleFavorite }) {
 }
 
 // Игры приходят с сервера; сортируем по рейтингу — от самых популярных.
-function Catalog({ games = [], favorites, onToggleFavorite, loading, error, onRetry }) {
+function Catalog({ games = [], favorites, loading, error, onRetry }) {
   const sortedGames = useMemo(
     () => [...games].sort((a, b) => Number(b.rating) - Number(a.rating)),
     [games]
@@ -105,8 +106,9 @@ function Catalog({ games = [], favorites, onToggleFavorite, loading, error, onRe
             key={game.id}
             game={game}
             index={index}
-            isFavorite={favorites.includes(game.title)}
-            onToggleFavorite={onToggleFavorite}
+            isFavorite={favorites.hasGame(game)}
+            onToggleFavorite={favorites.toggleGame}
+            busy={favorites.busy}
           />
         ))}
       </div>
