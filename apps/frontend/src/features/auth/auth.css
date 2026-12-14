@@ -1,11 +1,8 @@
 .account-menu {
-  display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .75rem;
 }
-.account-menu span { max-width: 16ch; overflow-wrap: anywhere; }
-.account-menu a[aria-current="page"] { text-decoration: underline; text-underline-offset: .25em; }
+.account-menu [role="alert"] { max-width: 16ch; overflow-wrap: anywhere; }
 .account-menu button { cursor: pointer; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .4rem; padding: .35rem .65rem; }
 .auth-page.panel { width: min(28rem, calc(100% - 2rem)); margin: 3rem auto; }
 .auth-page form { display: grid; gap: 1rem; margin: 1rem 0; }

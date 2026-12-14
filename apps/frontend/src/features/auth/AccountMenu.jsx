@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
+import HeaderMenu from "../../components/HeaderMenu.jsx";
 import { authClient } from "./authClient.js";
 import { useAuth } from "./AuthProvider.jsx";
 
 export default function AccountMenu() {
   const { user, ready } = useAuth();
+  const { pathname } = useLocation();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +26,7 @@ export default function AccountMenu() {
   if (!ready) return null;
 
   return (
-    <div className="account-menu">
+    <HeaderMenu key={user?.id ?? "guest"} className="account-menu" activeItem={pathname} aria-label="Аккаунт">
       {user ? (
         <>
           <NavLink to="/profile">Личный кабинет</NavLink>
@@ -37,6 +39,6 @@ export default function AccountMenu() {
         </>
       )}
       {error && <span role="alert">{error}</span>}
-    </div>
+    </HeaderMenu>
   );
 }

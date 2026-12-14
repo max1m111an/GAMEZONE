@@ -1,6 +1,7 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon.jsx";
+import HeaderMenu from "./HeaderMenu.jsx";
 
 // Часы обновляются раз в секунду — переиспользуем один форматтер.
 const timeFormat = new Intl.DateTimeFormat("ru-RU", {
@@ -20,10 +21,8 @@ function Header({
   const [now, setNow] = useState(() => new Date());
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
   const [bump, setBump] = useState(false);
 
-  const navRef = useRef(null);
   const prevCount = useRef(favoritesCount);
 
   useEffect(() => {
@@ -52,26 +51,6 @@ function Header({
     return undefined;
   }, [favoritesCount]);
 
-  // Подсветка-«ползунок» под активным пунктом меню
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    const link = nav.querySelector("a.active");
-    if (!link) {
-      setIndicator((prev) => ({ ...prev, ready: false }));
-      return;
-    }
-
-    function measure() {
-      setIndicator({ left: link.offsetLeft, width: link.offsetWidth, ready: true });
-    }
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(nav);
-    observer.observe(link);
-    return () => observer.disconnect();
-  }, [activeItem, navItems]);
-
   useEffect(() => {
     if (!isMenuOpen) return undefined;
     function handleKey(event) {
@@ -92,67 +71,7 @@ function Header({
 
   return (
     <header className={headerClass}>
-      <button
-        type="button"
-        className="burger"
-        aria-label={isMenuOpen ? "Закрыть меню" : "Открыть меню"}
-        aria-expanded={isMenuOpen}
-        aria-controls="main-nav"
-        onClick={() => setIsMenuOpen((open) => !open)}
-      >
-        <span />
-        <span />
-        <span />
-      </button>
-
-      <nav id="main-nav" className="nav" ref={navRef} aria-label="Основное меню">
-        <span
-          className={indicator.ready ? "nav-indicator is-ready" : "nav-indicator"}
-          style={{
-            transform: `translateX(${indicator.left}px)`,
-            width: indicator.width,
-          }}
-          aria-hidden="true"
-        />
-        {navItems.map((item) => (
-          <Link
-            key={item.target}
-            to={item.to}
-            className={item.label === activeItem ? "active" : ""}
-            aria-current={item.label === activeItem ? (item.to.includes("#") ? "location" : "page") : undefined}
-            onClick={() => setIsMenuOpen(false)}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-
-      <span id="live-clock">
-        <span className="clock-dot" aria-hidden="true" />
-        {time}
-      </span>
-
-      <div className="header-end">
-        <div className="header-actions">
-          {account && (
-            <div className="header-account" onClick={() => setIsMenuOpen(false)}>
-              {account}
-            </div>
-          )}
-
-          <button
-            type="button"
-            className={bump ? "fav-counter is-bumping" : "fav-counter"}
-            onClick={() => {
-              setIsMenuOpen(false);
-              onFavoritesClick();
-            }}
-            aria-label={`Избранное: ${favoritesCount}`}
-          >
-            <Icon name="heart" size={18} />
-            <span>{favoritesCount}</span>
-          </button>
-        </div>
+      <div className="header-start">
         <Link
           to={navItems[0].to}
           className="brand"
@@ -166,6 +85,60 @@ function Header({
             {title}
           </h1>
         </Link>
+
+        <button
+          type="button"
+          className="burger"
+          aria-label={isMenuOpen ? "Закрыть меню" : "Открыть меню"}
+          aria-expanded={isMenuOpen}
+          aria-controls="main-nav"
+          onClick={() => setIsMenuOpen((open) => !open)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+
+        <HeaderMenu id="main-nav" className="nav" activeItem={activeItem} aria-label="Основное меню">
+          {navItems.map((item) => (
+            <Link
+              key={item.target}
+              to={item.to}
+              className={item.label === activeItem ? "active" : ""}
+              aria-current={item.label === activeItem ? (item.to.includes("#") ? "location" : "page") : undefined}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </HeaderMenu>
+      </div>
+
+      <span id="live-clock">
+        <span className="clock-dot" aria-hidden="true" />
+        {time}
+      </span>
+
+      <div className="header-actions">
+        <button
+            type="button"
+            className={bump ? "fav-counter is-bumping" : "fav-counter"}
+            onClick={() => {
+              setIsMenuOpen(false);
+              onFavoritesClick();
+            }}
+            aria-label={`Избранное: ${favoritesCount}`}
+        >
+          <Icon name="heart" size={18} />
+          <span>{favoritesCount}</span>
+        </button>
+        {account && (
+          <div className="header-account" onClick={() => setIsMenuOpen(false)}>
+            {account}
+          </div>
+        )}
+
+
       </div>
     </header>
   );

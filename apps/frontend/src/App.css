@@ -68,15 +68,13 @@ header {
     animation: header-in 0.7s var(--ease-out) both;
 }
 
-.nav {
+.header-menu {
     display: flex;
     position: relative;
-    grid-area: 1 / 1;
-    justify-self: start;
     gap: 6px;
 }
 
-.nav a {
+.header-menu > a {
     position: relative;
     z-index: 1;
     color: #e8ecff;
@@ -905,13 +903,11 @@ header.is-scrolled {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(0, 229, 255, 0.4);
 }
 
-.header-end {
+.header-start {
     display: flex;
-    grid-area: 1 / 3;
-    justify-content: flex-end;
+    grid-area: 1 / 1;
     align-items: center;
-    gap: 20px;
-    container: header-end / inline-size;
+    gap: 12px;
 }
 
 .brand {
@@ -982,15 +978,19 @@ header h1 {
     box-shadow: 0 0 8px var(--green);
 }
 
-.nav a:hover {
+.header-menu > a:hover,
+.header-menu > a:focus-visible {
     color: var(--cyan);
     background-color: rgba(0, 229, 255, 0.08);
     border-color: transparent;
     transform: translateY(-1px);
 }
 
-.nav a.active,
-.nav a.active:hover {
+.header-menu > a:active {
+    transform: scale(0.98);
+}
+
+.header-menu > a[aria-current] {
     color: var(--bg);
     background-color: transparent;
     transform: none;
@@ -1015,6 +1015,8 @@ header h1 {
 
 .header-actions {
     display: flex;
+    grid-area: 1 / 3;
+    justify-self: end;
     align-items: center;
     gap: 12px;
 }
@@ -2625,18 +2627,35 @@ body.party-mode .brand-logo {
 
 /* ---------- Адаптивность ---------- */
 
-@media (1280px < width <= 1560px) {
-    .nav a {
-        padding-inline: 7px;
+@media (1280px < width <= 2048px) {
+    .header-menu > a {
+        padding-inline: 6px;
         font-size: 15px;
+    }
+
+    .brand h1 {
+        font-size: 22px;
+    }
+}
+
+@media (1280px < width <= 1620px) {
+    .brand h1 {
+        display: none;
+    }
+}
+
+@media (1280px < width <= 1380px) {
+    .header-menu {
+        gap: 3px;
+    }
+
+    .header-menu > a {
+        padding-inline: 4px;
+        font-size: 14px;
     }
 }
 
 @media (max-width: 1280px) {
-    .header-end {
-        gap: 12px;
-    }
-
     .header-actions,
     .header-account {
         min-width: 0;
@@ -2650,13 +2669,10 @@ body.party-mode .brand-logo {
 
     .burger {
         display: flex;
-        grid-area: 1 / 1;
-        justify-self: start;
     }
 
     .nav {
         position: absolute;
-        grid-area: auto;
         top: 100%;
         left: 0;
         width: min(100%, 24rem);
@@ -2698,8 +2714,7 @@ body.party-mode .brand-logo {
     header.menu-open .nav a:nth-of-type(4) { transition-delay: 0.12s; }
     header.menu-open .nav a:nth-of-type(5) { transition-delay: 0.16s; }
 
-    .nav a.active,
-    .nav a.active:hover {
+    .header-menu > a[aria-current] {
         background-color: var(--cyan);
     }
 
@@ -2743,7 +2758,14 @@ body.party-mode .brand-logo {
 
     header .account-menu {
         gap: 4px;
-        font-size: 13px;
+    }
+
+    .header-menu > a {
+        font-size: 14px;
+    }
+
+    .account-menu > a {
+        padding: 2px 6px;
     }
 }
 
@@ -2765,7 +2787,7 @@ body.party-mode .brand-logo {
         display: none;
     }
 
-    .header-end {
+    .header-actions {
         grid-area: 1 / 2;
     }
 
@@ -2823,14 +2845,7 @@ body.party-mode .brand-logo {
     }
 }
 
-@container header-end (18rem < width <= 26rem) {
-    .brand h1 {
-        font-size: 18px;
-        letter-spacing: 1px;
-    }
-}
-
-@container header-end (max-width: 18rem) {
+@media (561px <= width <= 800px), (max-width: 430px) {
     .brand h1 {
         display: none;
     }
