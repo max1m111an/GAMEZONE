@@ -1,11 +1,13 @@
 import { useState } from "react";
+import ClubMonitor from "./ClubMonitor.jsx";
 import { buildSqlDump, downloadSql } from "./sqlDump.js";
 import { GamesAdminPage, GameServicesAdminPage, ServicesAdminPage } from "./tables.jsx";
 
-const ADMIN_TABLES = [
+const ADMIN_TABS = [
   { id: "games", label: "Игры" },
   { id: "services", label: "Услуги" },
   { id: "game-services", label: "Связки" },
+  { id: "monitor", label: "Мониторинг" },
 ];
 
 export default function AdminPage() {
@@ -35,8 +37,8 @@ export default function AdminPage() {
       </section>
 
       <div className="admin-toolbar">
-        <div className="admin-tabs" role="tablist" aria-label="Таблицы базы данных">
-          {ADMIN_TABLES.map((item) => (
+        <div className="admin-tabs" role="tablist" aria-label="Разделы администрирования">
+          {ADMIN_TABS.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -53,9 +55,11 @@ export default function AdminPage() {
           ))}
         </div>
 
-        <button type="button" className="btn" onClick={handleExport} disabled={busy}>
-          {busy ? "Готовим дамп…" : "Экспортировать SQL дамп"}
-        </button>
+        {table !== "monitor" && (
+          <button type="button" className="btn" onClick={handleExport} disabled={busy}>
+            {busy ? "Готовим дамп…" : "Экспортировать SQL дамп"}
+          </button>
+        )}
 
         {message && (
           <p className="admin-status" role="status">
@@ -68,6 +72,7 @@ export default function AdminPage() {
         {table === "games" && <GamesAdminPage />}
         {table === "services" && <ServicesAdminPage />}
         {table === "game-services" && <GameServicesAdminPage />}
+        {table === "monitor" && <ClubMonitor />}
       </div>
     </main>
   );

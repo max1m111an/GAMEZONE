@@ -1,4 +1,5 @@
 .admin-page {
+    width: 100%;
     max-width: 1200px;
     margin: 0 auto;
     padding: 80px 24px 40px;
@@ -188,3 +189,91 @@
 
 .auth-hint { margin: 1rem 0; }
 .auth-hint a { color: var(--cyan); }
+
+.monitor-heading,
+.monitor-place,
+.monitor-attendance,
+.monitor-detail {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.monitor-heading,
+.monitor-place,
+.monitor-attendance {
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.monitor-heading h3 {
+    margin: 0;
+    font-size: 21px;
+    color: var(--text);
+}
+
+.monitor-heading time,
+.monitor-detail {
+    font-variant-numeric: tabular-nums;
+}
+
+.monitor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 16px;
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 0;
+}
+
+.monitor-seat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.monitor-place strong {
+    color: var(--cyan);
+    font: 20px var(--font-display);
+}
+
+.monitor-guest {
+    font-size: 19px;
+    margin-top: 6px;
+}
+
+.monitor-detail .icon {
+    flex-shrink: 0;
+}
+
+.monitor-attendance {
+    border-top: 1px solid var(--line);
+    margin-top: auto;
+    padding-top: 14px;
+    min-height: 51px;
+}
+
+.monitor-attendance span::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.monitor-attendance .is-present {
+    color: var(--green);
+}
+
+.monitor-attendance .btn {
+    width: auto;
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 13px;
+}
