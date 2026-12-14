@@ -26,13 +26,13 @@ const PATHS = {
   clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 7v5l3 2",
 };
 
-function Icon({ name, size = 22, className = "", strokeWidth = 1.9 }) {
+function Icon({ name, size = 22, className = "", strokeWidth = 1.9, viewBox = "0 0 24 24" }) {
   return (
     <svg
       className={`icon ${className}`.trim()}
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox={viewBox}
       fill="none"
       stroke="currentColor"
       strokeWidth={strokeWidth}

@@ -160,7 +160,7 @@ function Header({
           onClick={() => setIsMenuOpen(false)}
         >
           <span className="brand-logo" aria-hidden="true">
-            <Icon name="gamepad" size={26} />
+            <Icon name="gamepad" size={26} viewBox="0 1.62 24 24" />
           </span>
           <h1 className="glitch" data-text={title}>
             {title}
