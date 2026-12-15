@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="540" viewBox="0 0 920 540">
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0 6 3 0 6z" fill="#293b55"/>
+    </marker>
+  </defs>
+  <rect width="920" height="540" fill="#ffffff"/>
+  <g fill="#f3f6fb" stroke="#293b55" stroke-width="2">
+    <rect x="9" y="12" width="146" height="48" rx="4"/><rect x="180" y="12" width="146" height="48" rx="4"/>
+    <rect x="396" y="12" width="146" height="48" rx="4"/><rect x="610" y="12" width="146" height="48" rx="4"/>
+    <rect x="765" y="12" width="146" height="48" rx="4"/>
+  </g>
+  <g stroke="#71839a" stroke-width="1.5" stroke-dasharray="6 6">
+    <path d="M82 60v460 M253 60v460 M469 60v460 M683 60v460 M838 60v460"/>
+  </g>
+  <g stroke="#293b55" stroke-width="1.7" marker-end="url(#arrow)">
+    <path d="M82 111H251"/><path d="M253 164H467"/><path d="M469 217H681"/>
+    <path d="M469 325H836"/><path d="M253 483H84"/>
+  </g>
+  <g stroke="#293b55" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#arrow)">
+    <path d="M683 270H471"/><path d="M838 378H471"/><path d="M469 431H255"/>
+  </g>
+  <g fill="#17283c" font-family="Arial, sans-serif" font-size="17" text-anchor="middle">
+    <text x="82" y="42" font-weight="bold">Посетитель</text><text x="253" y="42" font-weight="bold">React</text>
+    <text x="469" y="42" font-weight="bold">FastAPI</text><text x="683" y="42" font-weight="bold">Supabase Auth</text>
+    <text x="838" y="42" font-weight="bold">PostgreSQL</text>
+    <text x="168" y="99">Нажать «Записаться»</text><text x="361" y="151">POST /api/bookings</text>
+    <text x="575" y="204">Проверить токен</text><text x="575" y="257">Идентификатор пользователя</text>
+    <text x="654" y="312">Проверить справочники и сохранить запись</text>
+    <text x="654" y="365">Поля записи и связанные наименования</text>
+    <text x="361" y="418">201 Created</text><text x="168" y="470">Показать «Активна»</text>
+  </g>
+</svg>
