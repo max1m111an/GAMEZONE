@@ -854,7 +854,7 @@ html {
 .to-top {
     position: fixed;
     right: 24px;
-    bottom: 24px;
+    bottom: calc(90px + env(safe-area-inset-bottom));
     z-index: 40;
     display: grid;
     place-items: center;
@@ -2850,7 +2850,7 @@ body.party-mode .brand-logo {
 
     .to-top {
         right: 16px;
-        bottom: 16px;
+        bottom: calc(80px + env(safe-area-inset-bottom));
     }
 }
 

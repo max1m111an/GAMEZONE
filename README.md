@@ -101,6 +101,14 @@ Guests opening `/profile` or `/admin` go to `/login` and return to the requested
 - **Favorite games.** The catalog and profile share the signed-in user's favorites by game ID. On sign-in, GameZone matches legacy titles from `gamezone-favorites` in browser storage against the catalog. It removes each migrated game from browser storage once the server confirms it. Favorite services stay in the browser.
 - **Bookings.** Under “Мои записи”, choose a game, active service, date, local time and zone. The list shows active and cancelled sessions. Cancelling keeps the record in the user's history.
 
+### AI assistant
+
+Open **ИИ-чат** in the bottom right corner of any page. Guests and signed-in visitors can ask about games, prices and booking steps. The assistant cannot check availability or make reservations. You can expand, minimize or clear the chat. The conversation stays in browser memory during navigation and resets on reload or account change.
+
+Set `DEEPSEEK_API_KEY` in the root `.env` using a [DeepSeek API key](https://platform.deepseek.com/api_keys). Restart local FastAPI or run `docker compose up -d --force-recreate --no-deps fastapi` for an existing Docker stack. Keep the key on the server. Without a key, chat returns HTTP 503 and other features remain available.
+
+FastAPI sends [DeepSeek Flash](https://api-docs.deepseek.com/) the question, up to five previous exchanges and a selection of public games and active services with prices. GameZone does not store chats in PostgreSQL. All visitors share a limit of 20 requests per minute per FastAPI process across both API prefixes.
+
 ### Club monitoring
 
 Open **Администрирование → Мониторинг**. Each card shows the seat, zone, guest, game, elapsed time and arrival status. Select **Отметить** to save an arrival in `club_checkins`. The tab fetches the latest snapshot every five seconds while open and displays the time of the last successful refresh.
@@ -138,6 +146,7 @@ The `game_services` table holds both undated catalog links and dated bookings. P
 | Method | Path                        | Auth | Description                                  |
 | ------ | --------------------------- | ---- | -------------------------------------------- |
 | `GET`  | `/hello`                    | no   | Health check, returns `{"status":200,...}`   |
+| `POST` | `/api/chat`                 | no   | Send `{"message":"How do I book?","history":[]}` and receive `{"reply":"..."}`. Optional history contains `{question, answer}` pairs. |
 | `GET`  | `/api/games`                | no   | List games                                   |
 | `GET`  | `/api/games/{item_id}`           | no   | Get one game                                 |
 | `POST` | `/api/games`                | yes  | Create a game                                |
@@ -188,6 +197,7 @@ All variables live in `.env` (see `.env.example`).
 | `DB_SCHEME`     | `postgresql+asyncpg` | backend           | SQLAlchemy async driver                                 |
 | `SUPABASE_URL`  | —                    | frontend, backend | Supabase project URL (auth + token verification)        |
 | `SUPABASE_KEY`  | —                    | frontend, backend | Supabase publishable/anon key (never `service_role`)    |
+| `DEEPSEEK_API_KEY` | —                 | backend           | Optional key for the [AI assistant](#ai-assistant) |
 | `APP_PORT`      | `8080`               | fastapi           | Uvicorn port                                            |
 | `ADMINER_PORT`  | `8081`               | adminer           | Adminer host port                                       |
 | `FRONTEND_PORT` | `3000`               | frontend          | Frontend container host port                            |
@@ -300,6 +310,7 @@ GAMEZONE/
 │   │   │   ├── favorites.py         # favorite games
 │   │   │   ├── bookings.py          # personal bookings and cancellation
 │   │   │   ├── club.py              # monitoring and check-ins
+│   │   │   ├── chat.py              # DeepSeek assistant and catalog context
 │   │   │   └── user.py              # POST /api/v1/users
 │   │   └── schemas/                 # Pydantic request/response models
 │   └── frontend/                    # React + Vite application
@@ -315,6 +326,7 @@ GAMEZONE/
 │           │   ├── admin/           # catalog CRUD, SQL export and club monitor
 │           │   ├── auth/            # Supabase auth, login/register, guard
 │           │   ├── catalog/         # genre constants
+│           │   ├── chat/            # expandable assistant widget
 │           │   ├── home/            # home page + favorites hook
 │           │   └── profile/         # profile, avatar, favorites and bookings
 │           ├── hooks/               # reusable hooks

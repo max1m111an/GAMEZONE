@@ -9,13 +9,14 @@ import ScrollUI from "../components/ScrollUI.jsx";
 import Toasts from "../components/Toasts.jsx";
 import AccountMenu from "../features/auth/AccountMenu.jsx";
 import { useAuth } from "../features/auth/AuthProvider.jsx";
+import AssistantChat from "../features/chat/AssistantChat.jsx";
 import useFavorites from "../features/home/useFavorites.js";
 import usePartyMode from "./usePartyMode.js";
 import useSiteNavigation from "./useSiteNavigation.js";
 import useToasts from "./useToasts.js";
 
 export default function AppLayout() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const navigation = useSiteNavigation(Boolean(user));
   const { toasts, notify, dismiss } = useToasts();
   const favorites = useFavorites(notify);
@@ -49,6 +50,7 @@ export default function AppLayout() {
       </div>
 
       <Footer onSecret={party.toggle} />
+      {ready && <AssistantChat key={user?.id ?? "guest"} />}
       <Toasts toasts={toasts} onDismiss={dismiss} />
       {party.burst > 0 && (
         <div className="confetti-screen" aria-hidden="true">

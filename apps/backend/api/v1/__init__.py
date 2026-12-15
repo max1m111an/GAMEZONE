@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from .bookings import router as bookings_router
+from .chat import router as chat_router
 from .club import router as club_router
 from .favorites import router as favorites_router
 from .game_services import router as game_services_router
@@ -12,7 +13,7 @@ from .user import router as user_router
 shared_router = APIRouter()
 for router in (
     games_router, services_router, game_services_router,
-    profile_router, favorites_router, bookings_router, club_router,
+    profile_router, favorites_router, bookings_router, club_router, chat_router,
 ):
     shared_router.include_router(router)
 
