@@ -18,6 +18,7 @@ class ClubCheckinModel(Base):
     guest_name: Mapped[str] = mapped_column(String(100))
     game_title: Mapped[str] = mapped_column(String(100))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_present: Mapped[bool] = mapped_column(server_default=false())
     user_id: Mapped[str | None] = mapped_column(String(36))
     source: Mapped[str] = mapped_column(String(16), server_default="generated")

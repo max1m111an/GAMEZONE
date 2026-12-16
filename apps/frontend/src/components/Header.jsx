@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon.jsx";
 import HeaderMenu from "./HeaderMenu.jsx";
@@ -21,9 +21,6 @@ function Header({
   const [now, setNow] = useState(() => new Date());
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [bump, setBump] = useState(false);
-
-  const prevCount = useRef(favoritesCount);
 
   useEffect(() => {
     const intervalId = setInterval(() => setNow(new Date()), 1000);
@@ -39,17 +36,6 @@ function Header({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // «Подпрыгивание» счётчика избранного, когда добавили новый элемент
-  useEffect(() => {
-    if (favoritesCount > prevCount.current) {
-      setBump(true);
-      const timeoutId = setTimeout(() => setBump(false), 450);
-      prevCount.current = favoritesCount;
-      return () => clearTimeout(timeoutId);
-    }
-    prevCount.current = favoritesCount;
-    return undefined;
-  }, [favoritesCount]);
 
   useEffect(() => {
     if (!isMenuOpen) return undefined;
@@ -122,7 +108,7 @@ function Header({
       <div className="header-actions">
         <button
             type="button"
-            className={bump ? "fav-counter is-bumping" : "fav-counter"}
+            className="fav-counter"
             onClick={() => {
               setIsMenuOpen(false);
               onFavoritesClick();

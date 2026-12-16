@@ -55,7 +55,7 @@ function Favorites({ favorites, kinds = {}, onRemove, onClear, busy, error, onRe
       {error && <p role="alert">{error} <button className="link-button" onClick={onRetry}>Повторить</button></p>}
       {!error && !busy && favorites.length === 0 && (
         <p id="favorites-empty">
-          <span className="empty-heart" aria-hidden="true">♡</span>
+          <Icon className="empty-heart" name="heart" size={24} />
           Пока пусто — нажмите на сердечко у игры или услуги.
         </p>
       )}

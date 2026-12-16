@@ -157,6 +157,8 @@ function ProfileSummary({ user, profile, details, onUpload, loading }) {
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState(EMPTY_STATUS);
   const [failedUrl, setFailedUrl] = useState(null);
+  const avatar = uploadUrl(profile?.avatar_url);
+  const showAvatar = avatar && avatar !== failedUrl;
 
   async function upload(event) {
     const file = event.target.files[0];
@@ -184,8 +186,8 @@ function ProfileSummary({ user, profile, details, onUpload, loading }) {
   return (
     <section className="panel profile-card profile-summary">
       <div className="profile-avatar">
-        {profile?.avatar_url && failedUrl !== profile.avatar_url
-          ? <img src={uploadUrl(profile.avatar_url)} alt="Аватар" onError={() => setFailedUrl(profile.avatar_url)} />
+        {showAvatar
+          ? <img src={avatar} alt="Аватар" onError={() => setFailedUrl(avatar)} />
           : <Icon name="users" size={38} />}
       </div>
       <div className="profile-identity">
@@ -196,7 +198,7 @@ function ProfileSummary({ user, profile, details, onUpload, loading }) {
       <div className="profile-upload">
         <input hidden ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
         <button className="btn btn-outline" disabled={loading || uploading} onClick={() => fileInput.current.click()}>
-          {uploading ? "Загрузка…" : profile?.avatar_url ? "Сменить фото" : "Загрузить фото"}
+          {uploading ? "Загрузка…" : showAvatar ? "Сменить фото" : "Загрузить фото"}
         </button>
         <small>JPEG, PNG или WebP до 5 МиБ</small>
         <FormStatus status={status} />
@@ -231,6 +233,10 @@ function FavoriteGames({ favorites }) {
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  return <AccountProfile key={user.id} user={user} />;
+}
+
+function AccountProfile({ user }) {
   const { favorites, notify } = useOutletContext();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
@@ -248,7 +254,7 @@ export default function ProfilePage() {
       .then((data) => { if (!signal.aborted) setProfile(data); })
       .catch((err) => { if (!signal.aborted) setError(err.message); });
     return () => controller.abort();
-  }, [user.id, attempt]);
+  }, [user.id, user.email, attempt]);
 
   async function saveDetails(body) {
     const { full_name, phone } = await accountApi(user.id, "/profile", { method: "PUT", body });

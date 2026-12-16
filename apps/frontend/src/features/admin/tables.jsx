@@ -67,6 +67,7 @@ export function GamesAdminPage() {
     <EntityPage
       title="Игры"
       path="/games"
+      hint="После добавления игры нажмите «Обложка» в её строке. JPEG, PNG или WebP до 5 МиБ."
       fields={GAME_ADMIN_FIELDS}
       empty={EMPTY_GAME}
       columns={GAME_COLUMNS}

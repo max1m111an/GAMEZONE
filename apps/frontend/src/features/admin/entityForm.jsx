@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   const hours = String(Math.floor(index / 2)).padStart(2, "0");
   const minutes = index % 2 === 0 ? "00" : "30";
@@ -96,6 +98,7 @@ export function FieldInput({ field, value, onChange }) {
       <label className="form-field form-field--check">
         <input
           type="checkbox"
+          aria-label={field.label}
           checked={Boolean(value)}
           onChange={(event) => onChange(field.name, event.target.checked)}
         />
@@ -118,19 +121,44 @@ export function FieldInput({ field, value, onChange }) {
     );
   }
 
-  const inputType =
-    field.type === "int" || field.type === "decimal" ? "number" : "text";
+  if (field.type === "int" || field.type === "decimal") {
+    return <NumberField field={field} value={value} onChange={onChange} />;
+  }
 
   return (
     <label className="form-field">
       <span>{field.label}</span>
       <input
-        type={inputType}
-        step={field.type === "decimal" ? "0.1" : undefined}
+        type="text"
         value={value ?? ""}
         onChange={(event) => onChange(field.name, event.target.value)}
         required
       />
     </label>
+  );
+}
+
+function NumberField({ field, value, onChange }) {
+  const input = useRef(null);
+  const max = field.name === "rating" ? 5 : undefined;
+  function adjust(direction) {
+    if (direction > 0) input.current.stepUp();
+    else input.current.stepDown();
+    onChange(field.name, input.current.value);
+  }
+
+  return (
+    <div className="form-field">
+      <span>{field.label}</span>
+      <div className="admin-number">
+        <button type="button" aria-label={`Уменьшить – ${field.label}`}
+          disabled={Number(value) <= 0} onClick={() => adjust(-1)}>−</button>
+        <input ref={input} type="number" aria-label={field.label} min={0} max={max}
+          step={field.type === "decimal" ? 0.1 : 1} required value={value ?? ""}
+          onChange={(event) => onChange(field.name, event.target.value)} />
+        <button type="button" aria-label={`Увеличить – ${field.label}`}
+          disabled={max !== undefined && Number(value) >= max} onClick={() => adjust(1)}>+</button>
+      </div>
+    </div>
   );
 }

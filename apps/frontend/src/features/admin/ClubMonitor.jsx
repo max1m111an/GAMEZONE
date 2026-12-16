@@ -11,16 +11,16 @@ function duration(minutes) {
   return hours ? `${hours} ч ${minutes % 60} мин` : `${minutes} мин`;
 }
 
-function Seat({ seat, userId, onCheckin }) {
+function Seat({ seat, userId, onAttendance }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  async function checkIn() {
+  async function toggleAttendance() {
     setSaving(true);
     setError("");
     try {
-      const updated = await accountApi(userId, `${MONITOR}/${seat.id}/checkin`, { method: "POST" });
-      onCheckin(updated);
+      const updated = await accountApi(userId, `${MONITOR}/${seat.id}/${seat.is_present ? "checkout" : "checkin"}`, { method: "POST" });
+      onAttendance(updated);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -43,16 +43,14 @@ function Seat({ seat, userId, onCheckin }) {
       </div>
       <div className="monitor-attendance">
         <span className={seat.is_present ? "is-present" : ""} role="status">
-          {seat.is_present ? "Пришёл" : "Не отмечен"}
+          {seat.is_present ? "Пришёл" : seat.left_at ? "Ушёл" : "Не отмечен"}
         </span>
-        {!seat.is_present && (
-          <button className="btn btn--ghost" disabled={saving} onClick={checkIn}
-            aria-label={`Отметить приход: ${seat.guest_name}, ${seat.seat_code}`}>
-            {saving ? "Сохраняем…" : "Отметить"}
-          </button>
-        )}
+        <button className="btn btn--ghost" disabled={saving} onClick={toggleAttendance}
+          aria-label={`Отметить ${seat.is_present ? "уход" : "приход"}: ${seat.guest_name}, ${seat.seat_code}`}>
+          {saving ? "Сохраняем…" : seat.is_present ? "Ушёл" : "Пришёл"}
+        </button>
       </div>
-      {!seat.is_present && error && <p className="status-error" role="alert">{error}</p>}
+      {error && <p className="status-error" role="alert">{error}</p>}
     </li>
   );
 }
@@ -91,7 +89,7 @@ export default function ClubMonitor() {
     };
   }, [user.id]);
 
-  function applyCheckin(updated) {
+  function applyAttendance(updated) {
     // Ответ на опрос, начатый до отметки, может содержать старый статус.
     pending.current?.abort();
     setSeats((rows) => rows.map((row) => row.id === updated.id ? updated : row));
@@ -100,7 +98,7 @@ export default function ClubMonitor() {
   return (
     <section className="club-monitor" aria-labelledby="monitor-title">
       <div className="monitor-heading">
-        <h3 id="monitor-title">Занятые места</h3>
+        <h3 id="monitor-title">Посещения клуба</h3>
         {updatedAt && (
           <span>Обновлено <time dateTime={updatedAt.toISOString()}>{updatedAt.toLocaleTimeString("ru-RU")}</time></span>
         )}
@@ -110,7 +108,7 @@ export default function ClubMonitor() {
       {updatedAt && seats.length === 0 && <p>Все места свободны.</p>}
       <ul className="monitor-grid">
         {seats.map((seat) => (
-          <Seat key={seat.id} seat={seat} userId={user.id} onCheckin={applyCheckin} />
+          <Seat key={seat.id} seat={seat} userId={user.id} onAttendance={applyAttendance} />
         ))}
       </ul>
     </section>

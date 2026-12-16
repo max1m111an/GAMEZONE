@@ -5,9 +5,7 @@ import useDelayedLoading from "../hooks/useDelayedLoading.js";
 
 function Features({
   features,
-  selectedIds,
   favorites,
-  onSelect,
   onToggleFavorite,
   loading,
   error,
@@ -20,15 +18,7 @@ function Features({
       <Reveal className="section-head">
         <span className="section-kicker">Почему мы</span>
         <h2>Наши услуги</h2>
-        <p>
-          Нажмите на карточку, чтобы отметить её, или добавьте в избранное.
-          {selectedIds.length > 0 && (
-            <span className="selected-count">
-              {" "}
-              Выбрано: {selectedIds.length}
-            </span>
-          )}
-        </p>
+        <p>Сохраните интересующие услуги в избранном.</p>
       </Reveal>
 
       {showSkeleton && features.length === 0 && (
@@ -62,9 +52,7 @@ function Features({
             key={feature.id}
             index={index}
             feature={feature}
-            isSelected={selectedIds.includes(feature.id)}
             isFavorite={favorites.includes(feature.title)}
-            onSelect={onSelect}
             onToggleFavorite={onToggleFavorite}
           />
         ))}

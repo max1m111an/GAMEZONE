@@ -56,6 +56,7 @@ def build_crud_router(
     serialize: Callable[[Any], dict[str, Any]],
     load_options: Sequence[Any] = (),
     row_filter: Any = None,
+    after_delete: Callable[[Any], None] | None = None,
 ) -> APIRouter:
     """Создаёт CRUD-роутер для одной таблицы."""
 
@@ -70,11 +71,13 @@ def build_crud_router(
         return statement
 
     async def fetch_one(
-        db: AsyncSession, item_id: int, *, owner: str | None = None
+        db: AsyncSession, item_id: int, *, owner: str | None = None, lock: bool = False
     ):
         statement = base_statement().where(model.id == item_id)
         if owner is not None:
             statement = statement.where(model.user_id == owner)
+        if lock:
+            statement = statement.with_for_update(of=model)
         result = await db.execute(statement)
         return result.scalar_one_or_none()
 
@@ -145,7 +148,7 @@ def build_crud_router(
         db: Annotated[AsyncSession, Depends(get_db)],
         user_id: Annotated[str, Depends(get_current_user_id)],
     ):
-        row = await fetch_one(db, item_id, owner=user_id)
+        row = await fetch_one(db, item_id, owner=user_id, lock=True)
         if row is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -155,6 +158,8 @@ def build_crud_router(
         deleted = serialize(row)
         await db.delete(row)
         await commit(db)
+        if after_delete:
+            after_delete(row)
         return deleted
 
     return router

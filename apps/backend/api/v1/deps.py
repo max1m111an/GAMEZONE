@@ -20,8 +20,8 @@ from database import get_db
 load_dotenv()
 
 
-def _verify_token(token: str) -> str:
-    """Возвращает id пользователя Supabase или бросает HTTPException."""
+def auth_user(token: str, metadata: dict | None = None) -> dict:
+    """Получает профиль Supabase Auth или обновляет его метаданные."""
 
     url = getenv("SUPABASE_URL", "").strip().rstrip("/")
     key = getenv("SUPABASE_KEY", "").strip()
@@ -33,7 +33,10 @@ def _verify_token(token: str) -> str:
 
     request = Request(
         f"{url}/auth/v1/user",
+        method="PUT" if metadata is not None else "GET",
+        data=json.dumps({"data": metadata}).encode() if metadata is not None else None,
         headers={
+            "Content-Type": "application/json",
             "Authorization": f"Bearer {token}",
             "apikey": key,
             "Accept": "application/json",
@@ -68,13 +71,13 @@ def _verify_token(token: str) -> str:
     user_id = payload.get("id") if isinstance(payload, dict) else None
     if not isinstance(user_id, str) or not user_id:
         raise HTTPException(status_code=401, detail="Требуется вход")
-    return user_id
+    return payload
 
 
-async def get_current_user_id(
+async def get_token(
     authorization: Annotated[str | None, Header()] = None,
 ) -> str:
-    """FastAPI-зависимость: id пользователя из Bearer-токена Supabase."""
+    """Извлекает Bearer-токен из заголовка."""
 
     if not authorization:
         raise HTTPException(
@@ -90,7 +93,21 @@ async def get_current_user_id(
             detail="Требуется вход: ожидается заголовок вида 'Bearer <token>'",
         )
 
-    return await to_thread.run_sync(_verify_token, token)
+    return token
+
+
+BearerToken = Annotated[str, Depends(get_token)]
+
+
+async def get_auth_user(token: BearerToken) -> dict:
+    return await to_thread.run_sync(auth_user, token)
+
+
+AuthUser = Annotated[dict, Depends(get_auth_user)]
+
+
+async def get_current_user_id(user: AuthUser) -> str:
+    return user["id"]
 
 
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]

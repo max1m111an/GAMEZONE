@@ -52,6 +52,14 @@ async def init_db():
         # create_all создаёт только отсутствующие таблицы. Для старой схемы
         # выполняем ALTER один раз, чтобы при каждом запуске не блокировать таблицу.
         if conn.dialect.name == "postgresql":
+            for table, field, sql_type in (
+                ("games", "cover_url", "VARCHAR(500)"),
+                ("club_checkins", "left_at", "TIMESTAMPTZ"),
+            ):
+                existing = await conn.run_sync(lambda sync: inspect(sync).get_columns(table))
+                if field not in {col["name"] for col in existing}:
+                    await conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {field} {sql_type}")
+
             columns = await conn.run_sync(lambda sync: inspect(sync).get_columns("game_services"))
             if not {"session_date", "status", "created_at"} <= {col["name"] for col in columns}:
                 await conn.exec_driver_sql("""

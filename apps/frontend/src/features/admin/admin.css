@@ -89,7 +89,77 @@
 .form-field--check input {
     width: 18px;
     height: 18px;
-    accent-color: #ff2e88;
+    appearance: none;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.form-field--check input:checked {
+    background: var(--cyan);
+    border-color: var(--cyan);
+}
+
+.form-field--check input:checked::after {
+    content: "";
+    width: 5px;
+    height: 9px;
+    border: solid var(--bg);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+}
+
+.admin-number {
+    display: grid;
+    grid-template-columns: 34px minmax(60px, 1fr) 34px;
+    gap: 4px;
+    min-width: 136px;
+}
+
+.admin-number input {
+    appearance: textfield;
+    text-align: center;
+}
+
+.admin-number input::-webkit-inner-spin-button,
+.admin-number input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+.admin-number button {
+    border: 1px solid var(--line);
+    background: rgba(0, 229, 255, .08);
+    color: var(--cyan);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 20px;
+}
+
+.admin-number button:hover:enabled {
+    border-color: var(--cyan);
+    background: rgba(0, 229, 255, .16);
+}
+
+.admin-number button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.cover-thumb {
+    width: 56px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 6px;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+.cover-upload .status-error {
+    max-width: 180px;
+    white-space: normal;
 }
 
 .admin-table-wrap {

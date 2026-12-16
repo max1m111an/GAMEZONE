@@ -20,6 +20,7 @@ class GameModel(Base):
     # как старые строки в lab7/itog.sql).
     user_id: Mapped[str | None] = mapped_column(String(36), index=True, default=None)
     title: Mapped[str] = mapped_column(String(100), unique=True)
+    cover_url: Mapped[str | None] = mapped_column(String(500))
     genre: Mapped[str] = mapped_column(String(30))
     price: Mapped[int] = mapped_column(Integer)
     rating: Mapped[Decimal] = mapped_column(Numeric(3, 1))

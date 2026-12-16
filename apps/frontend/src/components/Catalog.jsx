@@ -1,5 +1,6 @@
 import { GENRES } from "../features/catalog/genres.js";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
+import { uploadUrl } from "../shared/api/request.js";
 import Reveal from "./Reveal.jsx";
 import Icon from "./Icon.jsx";
 import useDelayedLoading from "../hooks/useDelayedLoading.js";
@@ -17,13 +18,18 @@ function initials(title) {
 }
 
 function GameCard({ game, index, isFavorite, onToggleFavorite, busy }) {
+  const [failed, setFailed] = useState(null);
+  const cover = uploadUrl(game.coverUrl);
   return (
     <article
       className={`game-card genre-${game.genre}`}
       style={{ "--i": index }}
     >
       <div className="game-cover">
-        <span className="game-initials">{initials(game.title)}</span>
+        {cover && failed !== cover
+          ? <img className="game-image" src={cover} alt="" loading="lazy"
+              onError={() => setFailed(cover)} />
+          : <span className="game-initials">{initials(game.title)}</span>}
         {game.hot && <span className="game-hot">🔥 Хит</span>}
         <button
           type="button"

@@ -13,4 +13,5 @@ class CheckinRead(BaseModel):
     game_title: str
     started_at: datetime
     elapsed_minutes: int
+    left_at: datetime | None = None
     is_present: bool

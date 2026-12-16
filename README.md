@@ -93,11 +93,11 @@ Local frontend dev is run via npm (`make front-up`), not via a separate Compose 
 | `/admin`     | authenticated  | Catalog management, SQL export and club monitoring |
 | `/games`, `/services`, `/game-services` | redirect | Legacy links redirect to `/admin` |
 
-Guests opening `/profile` or `/admin` go to `/login` and return to the requested page after sign-in. Any signed-in user can open the admin panel and mark arrivals. GameZone currently has no separate admin role.
+Guests opening `/profile` or `/admin` go to `/login` and return to the requested page after sign-in. Any signed-in user can open the admin panel and mark arrivals and departures. GameZone currently has no separate admin role.
 
 ### Personal account
 
-- **Contact details.** The profile header shows the avatar, name, email and phone. Name and phone edits go to the local `profiles` table. Missing values fall back to existing Supabase user metadata. Supabase Auth handles email changes and any required confirmation.
+- **Contact details.** The profile header shows the avatar, name, email and phone. Name and phone edits update Supabase Auth metadata (`full_name` and `contact_phone`) and the local `profiles` table. Opening the profile refreshes the local copy from Supabase, including the current email. Existing local details populate missing metadata keys. Supabase Auth handles email changes and any required confirmation.
 - **Favorite games.** The catalog and profile share the signed-in user's favorites by game ID. On sign-in, GameZone matches legacy titles from `gamezone-favorites` in browser storage against the catalog. It removes each migrated game from browser storage once the server confirms it. Favorite services stay in the browser.
 - **Bookings.** Under “Мои записи”, choose a game, active service, date, local time and zone. The list shows active and cancelled sessions. Cancelling keeps the record in the user's history.
 
@@ -111,7 +111,7 @@ FastAPI sends [DeepSeek Flash](https://api-docs.deepseek.com/) the question, up 
 
 ### Club monitoring
 
-Open **Администрирование → Мониторинг**. Each card shows the seat, zone, guest, game, elapsed time and arrival status. Select **Отметить** to save an arrival in `club_checkins`. The tab fetches the latest snapshot every five seconds while open and displays the time of the last successful refresh.
+Open **Администрирование → Мониторинг**. Each card shows the seat, zone, guest, game, elapsed time and arrival status. Select **Пришёл** to record an arrival and **Ушёл** to freeze the elapsed time. The next arrival starts a new timer. The tab fetches the latest snapshot every five seconds while open and displays the time of the last successful refresh.
 
 When `club_checkins` is empty, the first request generates six sample visits across zones A, B, C and VIP. It uses catalog games when available and fallback titles otherwise. PostgreSQL retains the sample visits and check-ins across polls and reloads. The monitor reads attendance independently of personal bookings.
 
@@ -127,8 +127,9 @@ All endpoints in this table require authentication.
 
 | Method | Path | Behavior |
 | ------ | ---- | -------- |
-| GET | `/api/profile` | Return the local profile, creating it on first access. |
+| GET | `/api/profile` | Synchronize and return the profile, creating it on first access. |
 | PUT | `/api/profile` | Update `full_name` and/or `phone`. Omitted fields keep their values. |
+| POST | `/api/games/{id}/cover` | Upload or replace a game cover as its owner. |
 | POST | `/api/profile/avatar` | Upload a multipart `file` and receive `avatar_url`. |
 | GET | `/api/favorites` | List favorites with `game_id`, `created_at` and a nested `game` object. |
 | POST | `/api/favorites` | Add `{"game_id": 1}`. Repeating the request returns the same favorite. |
@@ -136,6 +137,7 @@ All endpoints in this table require authentication.
 | GET | `/api/bookings/my` | List dated bookings with game and service titles, newest first. |
 | POST | `/api/bookings` | Create an active booking with `game_id`, `service_id`, `session_date`, `session_time` and `room`. Returns 201. |
 | PATCH | `/api/bookings/{id}/cancel` | Set the booking status to `cancelled`. |
+| POST | `/api/club/monitor/{id}/checkout` | Record departure time and clear `is_present`. |
 | GET | `/api/club/monitor` | Return seat and guest details, game, start time, elapsed minutes and arrival status. |
 | POST | `/api/club/monitor/{id}/checkin` | Set `is_present` to true for the monitor row ID and return the updated row. |
 
@@ -179,7 +181,9 @@ curl -X POST http://localhost/api/games \
 
 Send a JPEG, PNG or WebP image as the `file` field of a `multipart/form-data` request. The API accepts up to 5 MiB and 20 megapixels. It scales the image to fit within 1024 × 1024 pixels and saves a WebP file under `uploads/avatars/` at the repository root.
 
-PostgreSQL stores the relative URL in `profiles.avatar_url`. FastAPI serves the file publicly at `/uploads/avatars/<filename>.webp`. Both Compose files bind `./uploads` to `/app/uploads` in the FastAPI container. Include this directory alongside the PostgreSQL volume in backups.
+In **Администрирование → Игры**, select **Обложка** on a game you created. Covers use the same format and size limits as avatars. The API stores them under `uploads/games/` and records their paths in `games.cover_url`.
+
+For avatars, PostgreSQL stores the relative URL in `profiles.avatar_url`. FastAPI serves the file publicly at `/uploads/avatars/<filename>.webp`. Both Compose files bind `./uploads` to `/app/uploads` in the FastAPI container. Include this directory alongside the PostgreSQL volume in backups.
 
 ## Environment variables
 

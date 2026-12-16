@@ -14,7 +14,7 @@ import useResource from "../../shared/api/useResource.js";
 export default function HomePage() {
   const navigate = useNavigate();
   const {
-    goToSection, notify, favorites, selectedFeatureIds, setSelectedFeatureIds,
+    goToSection, notify, favorites,
     couponGranted, setCouponGranted, openRules,
   } = useOutletContext();
   const gameResource = useResource("/games");
@@ -27,6 +27,7 @@ export default function HomePage() {
     price: Number(row.price),
     rating: Number(row.rating),
     format: row.match_format,
+    coverUrl: row.cover_url,
     hot: Boolean(row.is_hot),
   })), [gameResource.items]);
 
@@ -44,11 +45,6 @@ export default function HomePage() {
     ...games.map(({ title }) => [title, "игра"]),
   ]), [games, serviceResource.items]);
 
-  const selectFeature = useCallback((id) => {
-    setSelectedFeatureIds((previous) =>
-      previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]
-    );
-  }, [setSelectedFeatureIds]);
   const showAbout = useCallback(() => navigate("/about"), [navigate]);
   const explore = useCallback(() => goToSection("catalog"), [goToSection]);
   const goToForm = useCallback(() => goToSection("contacts"), [goToSection]);
@@ -64,9 +60,7 @@ export default function HomePage() {
       <Stats />
       <Features
         features={features}
-        selectedIds={selectedFeatureIds}
         favorites={favorites.localTitles}
-        onSelect={selectFeature}
         onToggleFavorite={favorites.toggleService}
         loading={serviceResource.loading}
         error={serviceResource.error}

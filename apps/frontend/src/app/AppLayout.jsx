@@ -21,7 +21,6 @@ export default function AppLayout() {
   const { toasts, notify, dismiss } = useToasts();
   const favorites = useFavorites(notify);
   const party = usePartyMode(notify);
-  const [selectedFeatureIds, setSelectedFeatureIds] = useState([]);
   const [couponGranted, setCouponGranted] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -45,7 +44,7 @@ export default function AppLayout() {
       <div className="app-main">
         <Outlet context={{
           goToSection: navigation.goToSection, notify, favorites,
-          selectedFeatureIds, setSelectedFeatureIds, couponGranted, setCouponGranted, openRules,
+          couponGranted, setCouponGranted, openRules,
         }} />
       </div>
 

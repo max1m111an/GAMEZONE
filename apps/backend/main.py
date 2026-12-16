@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from apps.backend.api.v1 import api_router, frontend_router
-from apps.backend.api.v1.profile import AVATARS, UPLOADS
+from apps.backend.api.v1.images import AVATARS, UPLOADS
 from database import init_db
 
 

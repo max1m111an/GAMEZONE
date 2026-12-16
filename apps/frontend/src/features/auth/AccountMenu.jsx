@@ -26,7 +26,7 @@ export default function AccountMenu() {
   if (!ready) return null;
 
   return (
-    <HeaderMenu key={user?.id ?? "guest"} className="account-menu" activeItem={pathname} aria-label="Аккаунт">
+    <HeaderMenu key={user?.id ?? "guest"} className={user ? "account-menu account-menu--signed-in" : "account-menu"} activeItem={pathname} aria-label="Аккаунт">
       {user ? (
         <>
           <NavLink to="/profile">Личный кабинет</NavLink>

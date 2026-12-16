@@ -4,9 +4,7 @@ import Icon from "./Icon.jsx";
 function FeatureCard({
   feature,
   index = 0,
-  isSelected,
   isFavorite,
-  onSelect,
   onToggleFavorite,
 }) {
   const [revealRef, isVisible] = useReveal();
@@ -17,7 +15,6 @@ function FeatureCard({
     "reveal",
     "reveal--up",
     isVisible ? "is-visible" : "",
-    isSelected ? "selected" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -27,16 +24,6 @@ function FeatureCard({
       ref={revealRef}
       className={classes}
       style={{ "--reveal-delay": `${index * 120}ms` }}
-      onClick={() => onSelect(feature.id)}
-      role="button"
-      tabIndex={0}
-      aria-pressed={isSelected}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect(feature.id);
-        }
-      }}
     >
       <span className="tilt-glare" aria-hidden="true" />
       {feature.icon && (
@@ -51,17 +38,13 @@ function FeatureCard({
         <button
           type="button"
           className={isFavorite ? "add-fav-btn is-active" : "add-fav-btn"}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleFavorite(feature.title);
-          }}
+          aria-pressed={isFavorite}
+          onClick={() => onToggleFavorite(feature.title)}
         >
-          <Icon name={isFavorite ? "check" : "heart"} size={16} />
+          <Icon name="heart" size={16} />
           {isFavorite ? "В избранном" : "В избранное"}
         </button>
       )}
-
-      {isSelected && <span className="selected-mark" aria-hidden="true">✓</span>}
     </div>
   );
 }

@@ -3,7 +3,18 @@ import { getAccessToken } from "../../features/auth/authClient.js";
 const API_BASE = import.meta.env.VITE_API_BASE || "/api";
 
 export function uploadUrl(path) {
-  return new URL(path, new URL(API_BASE, window.location.origin)).href;
+  if (typeof path !== "string" || !path.trim()) return null;
+
+  // Старые записи могут содержать путь на диске вместо URL загруженного файла.
+  const normalized = path.trim().replaceAll("\\", "/");
+  const upload = normalized.match(/(?:^|\/)uploads\/(avatars|games)\/([a-f0-9]{32}\.webp)$/i);
+  try {
+    const base = new URL(API_BASE, window.location.origin);
+    const url = new URL(upload ? `/uploads/${upload[1]}/${upload[2]}` : normalized, base);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function accountApi(userId, path, { method = "GET", body, signal } = {}) {

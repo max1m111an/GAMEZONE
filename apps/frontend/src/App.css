@@ -143,7 +143,6 @@ main {
     border: 1px solid #2c3566;
     border-top: 4px solid #00e5ff;
     border-radius: 16px;
-    cursor: pointer;
     transition: border-color 0.3s ease, transform 0.3s ease,
                 box-shadow 0.3s ease;
 }
@@ -380,12 +379,6 @@ form input[type="radio"] {
     border-radius: 999px;
 }
 
-.feature-card.selected {
-    border-color: #ff2e88;
-    box-shadow: 0 0 30px rgba(255, 46, 136, 0.35);
-    transform: translateY(-6px);
-}
-
 .add-fav-btn {
     display: inline-flex;
     align-items: center;
@@ -405,9 +398,7 @@ form input[type="radio"] {
 }
 
 .add-fav-btn:hover {
-    color: #0d1020;
-    background-color: #00e5ff;
-    transform: translateY(-2px);
+    color: var(--cyan);
 }
 
 .favorites,
@@ -1047,13 +1038,7 @@ header h1 {
 }
 
 .fav-counter:hover {
-    color: #fff;
-    background: var(--pink);
-    transform: translateY(-2px);
-}
-
-.fav-counter.is-bumping {
-    animation: bump 0.45s var(--ease-spring);
+    border-color: var(--pink);
 }
 
 .burger {
@@ -1230,11 +1215,6 @@ header.menu-open .burger span:nth-child(3) {
     background: rgba(0, 229, 255, 0.08);
     border: 1px solid rgba(0, 229, 255, 0.3);
     border-radius: 999px;
-}
-
-.selected-count {
-    color: var(--pink);
-    font-weight: 600;
 }
 
 .gradient-text {
@@ -1486,13 +1466,11 @@ header.menu-open .burger span:nth-child(3) {
 
 /* Обычный hover вместо 3D-наклона: не пересчитываем стили на каждое
    движение мыши и не создаём 3D-слои. */
-.feature-card.tilt,
-.feature-card.tilt.selected {
+.feature-card.tilt {
     transition: transform 0.25s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.feature-card.tilt:hover,
-.feature-card.tilt.selected {
+.feature-card.tilt:hover {
     transform: translateY(-6px);
 }
 
@@ -1538,31 +1516,18 @@ header.menu-open .burger span:nth-child(3) {
     transform: rotate(-8deg) scale(1.1);
 }
 
-.selected-mark {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    font-size: 15px;
-    font-weight: 700;
-    color: #fff;
-    background: var(--pink);
-    border-radius: 50%;
-    box-shadow: 0 0 14px rgba(255, 46, 136, 0.7);
-    animation: pop-in 0.4s var(--ease-spring);
-}
-
-.add-fav-btn.is-active {
-    color: #fff;
-    background-color: var(--pink);
-    border-color: var(--pink);
-}
-
 .add-fav-btn.is-active .icon {
-    animation: pop-in 0.4s var(--ease-spring);
+    color: var(--pink);
+    fill: currentColor;
+}
+
+.add-fav-btn, .game-fav, .fav-counter {
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.icon {
+    flex-shrink: 0;
 }
 
 /* ---------- Каталог игр ---------- */
@@ -1659,18 +1624,21 @@ header.menu-open .burger span:nth-child(3) {
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 50%;
     cursor: pointer;
-    transition: transform 0.3s var(--ease-spring), background-color 0.25s ease;
+    transition: color 0.2s ease;
+    padding: 0;
 }
 
-.game-fav:hover {
-    transform: scale(1.12);
+.game-fav:hover, .game-fav.is-active {
+    color: var(--pink);
 }
 
-.game-fav.is-active {
-    color: #fff;
-    background: var(--pink);
-    border-color: var(--pink);
-    animation: heart-beat 0.5s var(--ease-spring);
+.game-image {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .game-fav.is-active .icon path {
@@ -1787,11 +1755,6 @@ header.menu-open .burger span:nth-child(3) {
 .empty-heart {
     font-size: 26px;
     color: var(--pink);
-}
-
-#favorites-list li:hover {
-    border-color: var(--pink);
-    transform: translateX(4px);
 }
 
 #favorites-list li.is-leaving {
@@ -2293,7 +2256,7 @@ form .field.has-error input {
 
 .is-shaking .field.has-error,
 .is-shaking .radio-group.has-error {
-    animation: shake 0.45s ease;
+    animation: shake 0.22s ease;
 }
 
 .strength {
@@ -2375,7 +2338,14 @@ form .field.has-error input {
 
 .chips-group label:hover > span {
     border-color: var(--pink);
-    transform: translateY(-2px);
+}
+
+#request-form .btn:hover {
+    transform: translateY(-1px);
+}
+
+#request-form .btn:active {
+    transform: none;
 }
 
 .chips-group input:checked + span {
@@ -2383,7 +2353,6 @@ form .field.has-error input {
     background: linear-gradient(135deg, var(--pink), var(--violet));
     border-color: transparent;
     box-shadow: 0 6px 20px rgba(255, 46, 136, 0.35);
-    animation: bump 0.35s var(--ease-spring);
 }
 
 .chips-group input:focus-visible + span {
@@ -2970,21 +2939,9 @@ body.party-mode .brand-logo {
     50% { transform: translateY(-4px); }
 }
 
-@keyframes bump {
-    0% { transform: scale(1); }
-    40% { transform: scale(1.25); }
-    100% { transform: scale(1); }
-}
-
 @keyframes pop-in {
     from { opacity: 0; transform: scale(0.4); }
     to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes heart-beat {
-    0%, 100% { transform: scale(1); }
-    30% { transform: scale(1.3); }
-    60% { transform: scale(0.95); }
 }
 
 @keyframes fav-in {
@@ -3030,10 +2987,8 @@ body.party-mode .brand-logo {
 
 @keyframes shake {
     0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-8px); }
-    40% { transform: translateX(7px); }
-    60% { transform: translateX(-5px); }
-    80% { transform: translateX(3px); }
+    30% { transform: translateX(-2px); }
+    65% { transform: translateX(2px); }
 }
 
 @keyframes modal-out {

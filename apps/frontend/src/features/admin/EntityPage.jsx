@@ -1,10 +1,51 @@
-import { useState } from "react";
+import { accountApi, uploadUrl } from "../../shared/api/request.js";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Reveal from "../../components/Reveal.jsx";
 import useDelayedLoading from "../../hooks/useDelayedLoading.js";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { FieldInput, buildPayload, toFormValues } from "./entityForm.jsx";
 import useCrud from "./useCrud.js";
+
+function CoverThumbnail({ path }) {
+  const src = uploadUrl(path);
+  return src ? <img className="cover-thumb" src={src} alt="" /> : null;
+}
+
+function CoverUpload({ game, userId, refresh }) {
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function upload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = "";
+    setBusy(true);
+    setError("");
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      await accountApi(userId, `/games/${game.id}/cover`, { method: "POST", body });
+      await refresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="cover-upload">
+      <input hidden ref={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} />
+      <button type="button" className="btn btn--small btn--ghost" disabled={busy}
+        onClick={() => input.current.click()}>
+        {busy ? "Загрузка…" : game.cover_url ? "Сменить обложку" : "Обложка"}
+      </button>
+      {error && <p className="status-error" role="alert">{error}</p>}
+    </div>
+  );
+}
 
 export default function EntityPage({ title, path, fields, empty, columns, hint }) {
   const { user } = useAuth();
@@ -169,6 +210,9 @@ export default function EntityPage({ title, path, fields, empty, columns, hint }
                     <tr key={item.id} style={{ "--row": Math.min(index, 8) }}>
                       {columns.map((column) => (
                         <td key={column.name}>
+                          {column.name === "title" && item.cover_url && (
+                            <CoverThumbnail path={item.cover_url} />
+                          )}
                           {column.format
                             ? column.format(item[column.name])
                             : item[column.name]}
@@ -178,6 +222,9 @@ export default function EntityPage({ title, path, fields, empty, columns, hint }
                         <td>
                           {owns(item) && (
                             <div className="admin-actions">
+                              {path === "/games" && (
+                                <CoverUpload game={item} userId={user.id} refresh={refresh} />
+                              )}
                               <button
                                 type="button"
                                 className="btn btn--small btn--ghost"

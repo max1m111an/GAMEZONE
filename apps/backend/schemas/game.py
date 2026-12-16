@@ -16,4 +16,5 @@ class GamePayload(BaseModel):
 
 class GameRead(GamePayload):
     id: int
+    cover_url: str | None = None
     user_id: str | None = None

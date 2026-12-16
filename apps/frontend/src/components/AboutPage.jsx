@@ -48,8 +48,6 @@ function AboutPage({ onBack, onOpenModal }) {
             key={fact.id}
             index={index}
             feature={fact}
-            isSelected={false}
-            onSelect={() => {}}
           />
         ))}
       </section>
