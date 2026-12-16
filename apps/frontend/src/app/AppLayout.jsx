@@ -50,7 +50,12 @@ export default function AppLayout() {
       </div>
 
       <Footer onSecret={party.toggle} />
-      {ready && <AssistantChat key={user?.id ?? "guest"} />}
+      {ready && (
+        <AssistantChat
+          key={user?.id ?? "guest"}
+          storageKey={user ? `gamezone-chat:user:${user.id}` : "gamezone-chat:guest"}
+        />
+      )}
       <Toasts toasts={toasts} onDismiss={dismiss} />
       {party.burst > 0 && (
         <div className="confetti-screen" aria-hidden="true">

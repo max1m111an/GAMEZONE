@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="486" viewBox="0 0 900 486">
   <rect width="900" height="486" fill="#ffffff"/>
-  <g stroke="#293b55" stroke-width="2" fill="none">
-    <rect x="175" y="12" width="550" height="458" rx="8" fill="#f3f6fb"/>
+  <g stroke="#222222" stroke-width="2" fill="none">
+    <rect x="175" y="12" width="550" height="458" rx="0" fill="#ffffff"/>
     <path d="M92 129 304 83 M92 129 304 139 M92 129 304 195 M92 129 304 251"/>
     <path d="M92 351 304 307 M92 351 304 363 M92 351 304 419"/>
     <path d="M596 139 806 145 M596 195 806 145 M596 251 806 293"/>
@@ -16,7 +16,7 @@
       <ellipse cx="450" cy="419" rx="146" ry="22"/>
     </g>
   </g>
-  <g fill="#17283c" font-family="Arial, sans-serif" font-size="18" text-anchor="middle">
+  <g fill="#111111" font-family="Times New Roman, serif" font-size="18" text-anchor="middle">
     <text x="450" y="40" font-weight="bold">Информационная система GameZone</text>
     <text x="450" y="89">Смотреть каталог</text><text x="450" y="145">Создать аккаунт / войти</text>
     <text x="450" y="201">Управлять личным кабинетом</text><text x="450" y="257">Задать вопрос помощнику</text>

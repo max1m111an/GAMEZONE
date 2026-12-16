@@ -9,10 +9,21 @@ const SUGGESTIONS = [
   "Как забронировать место?",
 ];
 
-export default function AssistantChat() {
+export default function AssistantChat({ storageKey = "gamezone-chat:guest" }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [turns, setTurns] = useState([]);
+  const [turns, setTurns] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      if (!Array.isArray(saved)) return [];
+      return saved.filter((turn) =>
+        turn && typeof turn.question === "string" && turn.question.trim().length > 0 &&
+        turn.question.length <= 1500 && typeof turn.answer === "string" && turn.answer.length > 0
+      );
+    } catch {
+      return [];
+    }
+  });
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
@@ -21,6 +32,14 @@ export default function AssistantChat() {
   const input = useRef(null);
   const log = useRef(null);
   const lastAnswer = useRef(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(turns));
+    } catch {
+      // Чат продолжает работать в памяти, если хранилище недоступно.
+    }
+  }, [storageKey, turns]);
 
   useEffect(() => () => request.current?.abort(), []);
 

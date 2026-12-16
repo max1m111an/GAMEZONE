@@ -103,7 +103,7 @@ Guests opening `/profile` or `/admin` go to `/login` and return to the requested
 
 ### AI assistant
 
-Open **ИИ-чат** in the bottom right corner of any page. Guests and signed-in visitors can ask about games, prices and booking steps. The assistant cannot check availability or make reservations. You can expand, minimize or clear the chat. The conversation stays in browser memory during navigation and resets on reload or account change.
+Open **ИИ-чат** in the bottom right corner of any page. Guests and signed-in visitors can ask about games, prices and booking steps. The assistant cannot check availability or make reservations. You can expand, minimize or clear the chat. The conversation is saved in browser localStorage and restored after a reload. The guest and each signed-in account have separate histories on the same browser. Clearing the chat clears the current history. If localStorage is unavailable, the chat continues in memory for the current page.
 
 Set `DEEPSEEK_API_KEY` in the root `.env` using a [DeepSeek API key](https://platform.deepseek.com/api_keys). Restart local FastAPI or run `docker compose up -d --force-recreate --no-deps fastapi` for an existing Docker stack. Keep the key on the server. Without a key, chat returns HTTP 503 and other features remain available.
 
