@@ -1,14 +1,3 @@
--- GameZone: локальная база данных PostgreSQL (схема + демонстрационные данные).
---
--- Файл автоматически выполняется при первом запуске контейнера `database`:
--- docker-compose.yml монтирует database/dumps в /docker-entrypoint-initdb.d.
--- Схема сформирована по SQLAlchemy-моделям проекта (database/models),
--- данные ниже — демонстрационные. Supabase используется только для авторизации;
--- доменные данные (каталог, профили, записи, посещения) хранятся здесь.
---
--- Повторное выполнение безопасно: CREATE TABLE IF NOT EXISTS, CREATE INDEX IF NOT EXISTS
--- и INSERT ... ON CONFLICT DO NOTHING.
-
 BEGIN;
 
 SET LOCAL search_path = public, pg_catalog;
@@ -132,14 +121,14 @@ CREATE INDEX IF NOT EXISTS ix_club_checkins_seat_code ON public.club_checkins (s
 -- ---------------------------------------------------------------------------
 
 INSERT INTO public.games (id, user_id, title, genre, price, rating, match_format, is_hot) VALUES
-    (1, NULL, 'Dota 2', 'MOBA', 250, 4.8, '5x5', TRUE),
-    (2, NULL, 'Counter-Strike 2', 'Shooter', 300, 4.9, '5x5', TRUE),
+    (1, NULL, 'Dota 2', 'MOBA', 250, 4.8, '5*5', TRUE),
+    (2, NULL, 'Counter-Strike 2', 'Shooter', 300, 4.9, '5*5', TRUE),
     (3, NULL, 'Minecraft', 'Sandbox', 200, 4.7, 'Кооп', FALSE),
-    (4, NULL, 'Valorant', 'Shooter', 280, 4.6, '5x5', TRUE),
+    (4, NULL, 'Valorant', 'Shooter', 280, 4.6, '5*5', TRUE),
     (5, NULL, 'GTA V', 'Action', 350, 4.8, 'Соло', FALSE),
     (6, NULL, 'Fortnite', 'Battle Royale', 260, 4.5, 'Соло', FALSE),
-    (7, NULL, 'Terraria', 'Sandbox', 180, 4.6, 'Кооп', FALSE),
-    (8, NULL, 'Among Us', 'Party', 150, 4.4, '8 игроков', FALSE)
+    (7, NULL, 'Terraria', 'Sandbox', 180, 4.6, '1-32', FALSE),
+    (8, NULL, 'Among Us', 'Party', 150, 4.4, '4-8', FALSE)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.services (id, user_id, title, icon, description, price, duration_min, is_active) VALUES
@@ -152,7 +141,6 @@ INSERT INTO public.services (id, user_id, title, icon, description, price, durat
     (7, NULL, 'Ночной пакет', 'moon', 'Ночной тариф на игровое место с 22:00 до 06:00.', 1500, 480, FALSE)
 ON CONFLICT DO NOTHING;
 
--- Каталожные связки: session_date NULL, поэтому это не пользовательские записи.
 INSERT INTO public.game_services
     (id, user_id, game_id, service_id, session_date, session_time, room, status) VALUES
     (1, NULL, 1, 1, NULL, '18:00', 'Зона A', 'active'),
@@ -163,8 +151,6 @@ INSERT INTO public.game_services
     (6, NULL, 6, 5, NULL, '17:00', 'Зона C', 'active')
 ON CONFLICT DO NOTHING;
 
--- Демонстрационные отметки для экрана мониторинга клуба.
--- Время начала задано относительно текущего времени, чтобы elapsed time был правдоподобным.
 INSERT INTO public.club_checkins
     (id, seat_code, room, guest_name, game_title, started_at, is_present, user_id, source) VALUES
     (1, 'A-01', 'Зона A', 'Антон', 'Dota 2', now() - interval '42 minutes', TRUE, NULL, 'generated'),
@@ -174,9 +160,6 @@ INSERT INTO public.club_checkins
     (5, 'VIP-01', 'VIP-зона', 'Роман', 'Valorant', now() - interval '85 minutes', TRUE, NULL, 'generated'),
     (6, 'VIP-02', 'VIP-зона', 'Максим', 'GTA V', now() - interval '12 minutes', FALSE, NULL, 'generated')
 ON CONFLICT DO NOTHING;
-
--- Профили и избранное создаются через API после входа через Supabase.
--- Таблица users обслуживает прежний локальный маршрут и остаётся пустой.
 
 SELECT setval(pg_get_serial_sequence('public.games', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM public.games), 1), true);
 SELECT setval(pg_get_serial_sequence('public.services', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM public.services), 1), true);

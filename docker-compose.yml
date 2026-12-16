@@ -17,7 +17,6 @@ services:
       - .env
     environment:
       DB_HOST: database
-      DB_PORT: "5432"
     volumes:
       - ./apps/backend:/app/apps/backend
       - ./database:/app/database
