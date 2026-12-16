@@ -1,11 +1,10 @@
 """Универсальный CRUD-роутер поверх SQLAlchemy.
 
-Повторяет поведение lab7/server.js:
 * чтение (GET) доступно без авторизации;
 * создание/изменение/удаление требуют Supabase-токен;
 * POST записывает user_id из токена;
-* PUT/DELETE трогают только записи текущего пользователя (старые строки с
-  user_id = NULL остаются доступны только для чтения).
+* PUT/DELETE доступны владельцу записи и суперпользователю.
+  Записи без владельца может изменять и удалять только суперпользователь.
 """
 
 from collections.abc import Callable, Sequence
@@ -19,6 +18,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 
 from .deps import Actor, get_actor, get_current_user_id
+
+
+def not_found_error(subject: str, actor: Actor) -> HTTPException:
+    detail = f"{subject} не найдена"
+    if not actor.is_superuser:
+        detail += " или принадлежит другому пользователю"
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
 
 
 def _integrity_error(exc: IntegrityError) -> HTTPException:
@@ -135,12 +141,7 @@ def build_crud_router(
     ):
         row = await fetch_one(db, item_id, owner=actor.id, privileged=actor.is_superuser)
         if row is None:
-            detail = (
-                f"{label}: ?????? ? id={item_id} ?? ???????"
-                if actor.is_superuser
-                else f"{label}: ?????? ? id={item_id} ?? ??????? ??? ??????????? ??????? ????????????"
-            )
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+            raise not_found_error(f"{label}: запись с id={item_id}", actor)
 
         for field, value in payload.model_dump().items():
             setattr(row, field, value)
@@ -157,12 +158,7 @@ def build_crud_router(
     ):
         row = await fetch_one(db, item_id, owner=actor.id, privileged=actor.is_superuser, lock=True)
         if row is None:
-            detail = (
-                f"{label}: ?????? ? id={item_id} ?? ???????"
-                if actor.is_superuser
-                else f"{label}: ?????? ? id={item_id} ?? ??????? ??? ??????????? ??????? ????????????"
-            )
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+            raise not_found_error(f"{label}: запись с id={item_id}", actor)
 
         deleted = serialize(row)
         await db.delete(row)

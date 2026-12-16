@@ -7,12 +7,7 @@
     ):
         row = await fetch_one(db, item_id, owner=actor.id, privileged=actor.is_superuser)
         if row is None:
-            detail = (
-                f"{label}: ?????? ? id={item_id} ?? ???????"
-                if actor.is_superuser
-                else f"{label}: ?????? ? id={item_id} ?? ??????? ??? ??????????? ??????? ????????????"
-            )
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
+            raise not_found_error(f"{label}: запись с id={item_id}", actor)
 
         for field, value in payload.model_dump().items():
             setattr(row, field, value)
