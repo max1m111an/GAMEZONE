@@ -82,6 +82,10 @@ front-preview: ## Preview frontend production build (npm)
 up: ensure-env ## Build and start everything (full Docker stack)
 	$(DC_ALL) up --build -d
 
+.PHONY: upl
+upl: ensure-env ## Up with logs
+	$(DC_ALL) up --build
+
 .PHONY: stop
 stop: ## Stop all services
 	$(DC_ALL) stop
