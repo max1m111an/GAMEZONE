@@ -40,9 +40,9 @@
 }
 
 .account-menu--signed-in > button:enabled:is(:hover, :focus-visible) {
-  background-color: #dc2626;
-  border-color: #dc2626;
-  color: #fff;
+  background-color: rgba(127, 0, 0, .28);
+  color: #ff5252;
+  border-color: currentColor;
 }
 
 .account-menu--signed-in > button:disabled {
