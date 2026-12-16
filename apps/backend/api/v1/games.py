@@ -6,7 +6,7 @@ from apps.backend.schemas.game import GamePayload, GameRead
 from database.models import GameModel
 
 from .crud import build_crud_router
-from .deps import CurrentUserId, Database, RecordId
+from .deps import CurrentActor, CurrentUserId, Database, RecordId
 from .images import UPLOADS, read_image, remove_image, save_image
 
 COVERS = UPLOADS / "games"
@@ -27,10 +27,11 @@ router = build_crud_router(
 
 
 @router.post("/games/{item_id}/cover")
-async def upload_cover(item_id: RecordId, file: UploadFile, user_id: CurrentUserId, db: Database) -> GameRead:
+async def upload_cover(item_id: RecordId, file: UploadFile, actor: CurrentActor, db: Database) -> GameRead:
     encoded = await read_image(file)
     game = await db.get(GameModel, item_id, with_for_update=True)
-    if game is None or game.user_id != user_id:
-        raise HTTPException(404, "Игра не найдена или принадлежит другому пользователю")
+    if game is None or (not actor.is_superuser and game.user_id != actor.id):
+        detail = "???? ?? ???????" if actor.is_superuser else "???? ?? ??????? ??? ??????????? ??????? ????????????"
+        raise HTTPException(404, detail)
     await save_image(db, COVERS, encoded, game, "cover_url")
     return GameRead.model_validate(game)

@@ -19,6 +19,7 @@ class ProfileRead(BaseModel):
     phone: str | None
     email: str | None
     avatar_url: str | None
+    is_superuser: bool = False
     created_at: datetime
     updated_at: datetime
 

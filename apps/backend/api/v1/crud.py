@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
 
-from .deps import get_current_user_id
+from .deps import Actor, get_actor, get_current_user_id
 
 
 def _integrity_error(exc: IntegrityError) -> HTTPException:
@@ -71,10 +71,15 @@ def build_crud_router(
         return statement
 
     async def fetch_one(
-        db: AsyncSession, item_id: int, *, owner: str | None = None, lock: bool = False
+        db: AsyncSession,
+        item_id: int,
+        *,
+        owner: str | None = None,
+        lock: bool = False,
+        privileged: bool = False,
     ):
         statement = base_statement().where(model.id == item_id)
-        if owner is not None:
+        if owner is not None and not privileged:
             statement = statement.where(model.user_id == owner)
         if lock:
             statement = statement.with_for_update(of=model)
@@ -126,14 +131,16 @@ def build_crud_router(
         item_id: int,
         payload: payload_model,  # type: ignore[valid-type]
         db: Annotated[AsyncSession, Depends(get_db)],
-        user_id: Annotated[str, Depends(get_current_user_id)],
+        actor: Annotated[Actor, Depends(get_actor)],
     ):
-        row = await fetch_one(db, item_id, owner=user_id)
+        row = await fetch_one(db, item_id, owner=actor.id, privileged=actor.is_superuser)
         if row is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"{label}: запись с id={item_id} не найдена или принадлежит другому пользователю",
+            detail = (
+                f"{label}: ?????? ? id={item_id} ?? ???????"
+                if actor.is_superuser
+                else f"{label}: ?????? ? id={item_id} ?? ??????? ??? ??????????? ??????? ????????????"
             )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
 
         for field, value in payload.model_dump().items():
             setattr(row, field, value)
@@ -146,14 +153,16 @@ def build_crud_router(
     async def delete_item(
         item_id: int,
         db: Annotated[AsyncSession, Depends(get_db)],
-        user_id: Annotated[str, Depends(get_current_user_id)],
+        actor: Annotated[Actor, Depends(get_actor)],
     ):
-        row = await fetch_one(db, item_id, owner=user_id, lock=True)
+        row = await fetch_one(db, item_id, owner=actor.id, privileged=actor.is_superuser, lock=True)
         if row is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"{label}: запись с id={item_id} не найдена или принадлежит другому пользователю",
+            detail = (
+                f"{label}: ?????? ? id={item_id} ?? ???????"
+                if actor.is_superuser
+                else f"{label}: ?????? ? id={item_id} ?? ??????? ??? ??????????? ??????? ????????????"
             )
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail)
 
         deleted = serialize(row)
         await db.delete(row)

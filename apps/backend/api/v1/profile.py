@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 from apps.backend.schemas.profile import AvatarRead, ProfileRead, ProfileUpdate
 from database.models import ProfileModel
 
-from .deps import AuthUser, BearerToken, CurrentUserId, Database, auth_user
+from .deps import AuthUser, BearerToken, CurrentUserId, Database, auth_user, superuser_email
 from .images import AVATARS, read_image, save_image
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -51,14 +51,20 @@ async def sync_profile(db: Database, user: dict, token: str, changes: dict):
     return profile
 
 
-@router.get("", response_model=ProfileRead)
+@router.get("")
 async def read_profile(user: AuthUser, token: BearerToken, db: Database):
-    return await sync_profile(db, user, token, {})
+    profile = await sync_profile(db, user, token, {})
+    data = ProfileRead.model_validate(profile).model_dump(mode="json")
+    data["is_superuser"] = bool(profile.email and profile.email.strip().lower() == superuser_email())
+    return data
 
 
-@router.put("", response_model=ProfileRead)
+@router.put("")
 async def update_profile(payload: ProfileUpdate, user: AuthUser, token: BearerToken, db: Database):
-    return await sync_profile(db, user, token, payload.model_dump(exclude_unset=True))
+    profile = await sync_profile(db, user, token, payload.model_dump(exclude_unset=True))
+    data = ProfileRead.model_validate(profile).model_dump(mode="json")
+    data["is_superuser"] = bool(profile.email and profile.email.strip().lower() == superuser_email())
+    return data
 
 
 @router.post("/avatar")

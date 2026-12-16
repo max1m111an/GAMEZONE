@@ -49,7 +49,8 @@ function CoverUpload({ game, userId, refresh }) {
 
 export default function EntityPage({ title, path, fields, empty, columns, hint }) {
   const { user } = useAuth();
-  const owns = (item) => Boolean(user && item.user_id === user.id);
+  const isSuperuser = Boolean(user?.isSuperuser);
+  const owns = (item) => Boolean(user && (isSuperuser || item.user_id === user.id));
   const { items, loading, error, refresh, create, update, remove } = useCrud(path);
   const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState(null);

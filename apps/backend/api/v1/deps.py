@@ -5,6 +5,7 @@
 """
 
 import json
+from dataclasses import dataclass
 from os import getenv
 from typing import Annotated
 from urllib.error import HTTPError, URLError
@@ -18,6 +19,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 
 load_dotenv()
+
+
+@dataclass(frozen=True)
+class Actor:
+    id: str
+    email: str | None
+    is_superuser: bool
 
 
 def auth_user(token: str, metadata: dict | None = None) -> dict:
@@ -106,10 +114,26 @@ async def get_auth_user(token: BearerToken) -> dict:
 AuthUser = Annotated[dict, Depends(get_auth_user)]
 
 
+def superuser_email() -> str | None:
+    email = getenv("SUPERUSER", "").strip().lower()
+    return email or None
+
+
 async def get_current_user_id(user: AuthUser) -> str:
     return user["id"]
 
 
+async def get_actor(user: AuthUser) -> Actor:
+    email = user.get("email")
+    normalized = email.strip().lower() if isinstance(email, str) and email.strip() else None
+    return Actor(
+        id=user["id"],
+        email=normalized,
+        is_superuser=normalized is not None and normalized == superuser_email(),
+    )
+
+
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+CurrentActor = Annotated[Actor, Depends(get_actor)]
 Database = Annotated[AsyncSession, Depends(get_db)]
 RecordId = Annotated[int, Path(gt=0, le=2147483647)]
