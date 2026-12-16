@@ -1,6 +1,7 @@
 from datetime import datetime
 import asyncio
 import os
+import shutil
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
@@ -14,8 +15,9 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 @router.get("/dump")
 async def export_dump(_: CurrentUserId) -> Response:
+    pg_dump = shutil.which("pg_dump") or "pg_dump"
     command = [
-        "pg_dump",
+        pg_dump,
         "-h",
         str(DB_HOST),
         "-p",
@@ -40,13 +42,23 @@ async def export_dump(_: CurrentUserId) -> Response:
             stderr=asyncio.subprocess.PIPE,
             env=env,
         )
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=120)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=500,
-            detail="pg_dump не найден. Установите postgresql-client или используйте Docker-образ backend.",
+            detail=(
+                "pg_dump не найден. Пересоберите backend-образ "
+                "(docker compose up --build -d fastapi) или установите postgresql-client."
+            ),
         ) from exc
+    except asyncio.TimeoutError as exc:
+        if "process" in locals():
+            process.kill()
+            await process.communicate()
+        raise HTTPException(status_code=500, detail="pg_dump не завершился вовремя.") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Не удалось запустить pg_dump: {exc}") from exc
 
-    stdout, stderr = await process.communicate()
     if process.returncode != 0:
         message = stderr.decode("utf-8", errors="replace").strip() or "pg_dump завершился с ошибкой"
         raise HTTPException(status_code=500, detail=f"Не удалось сформировать дамп: {message}")

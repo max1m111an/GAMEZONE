@@ -3,24 +3,28 @@ import useResource from "../../shared/api/useResource.js";
 import EntityPage from "./EntityPage.jsx";
 import { ZONES } from "../../shared/zones.js";
 
-// Зоны клуба — фиксированный перечень, а не свободный текст.
+// Зоны для формы и админского выбора, без свободного ввода.
 const ZONE_OPTIONS = ZONES.map((zone) => ({
   value: zone,
   label: zone,
 }));
 
-// Иконки услуг — только те имена, которые реально есть в components/Icon.jsx.
+// Иконки услуг доступны только из этого списка, чтобы карточки не ломались.
 const SERVICE_ICON_OPTIONS = [
-  { value: "star", label: "★ Звезда" },
-  { value: "bolt", label: "⚡ Молния" },
-  { value: "heart", label: "♥ Сердце" },
-  { value: "gamepad", label: "🎮 Геймпад" },
-  { value: "trophy", label: "🏆 Кубок" },
-  { value: "users", label: "👥 Люди" },
-  { value: "clock", label: "🕐 Часы" },
-  { value: "check", label: "✓ Галочка" },
-  { value: "info", label: "ℹ Информация" },
-  { value: "eye", label: "👁 Глаз" },
+  { value: "monitor", label: "ПК / монитор" },
+  { value: "gamepad", label: "Геймпад" },
+  { value: "vr", label: "VR" },
+  { value: "users", label: "Команда" },
+  { value: "trophy", label: "Турнир" },
+  { value: "coffee", label: "Кофе / закуски" },
+  { value: "moon", label: "Ночь" },
+  { value: "clock", label: "Время" },
+  { value: "star", label: "Звезда" },
+  { value: "bolt", label: "Молния" },
+  { value: "heart", label: "Сердце" },
+  { value: "check", label: "Галочка" },
+  { value: "info", label: "Инфо" },
+  { value: "eye", label: "Глаз" },
 ];
 
 const GAME_ADMIN_FIELDS = [
@@ -42,7 +46,7 @@ const GAME_ADMIN_FIELDS = [
 
 const EMPTY_GAME = {
   title: "",
-  genre: "",
+  genre: "shooter",
   price: "",
   rating: "",
   match_format: "",
@@ -51,13 +55,9 @@ const EMPTY_GAME = {
 
 const GAME_COLUMNS = [
   { name: "title", label: "Название" },
-  {
-    name: "genre",
-    label: "Жанр",
-    format: (value) => GENRES.find((genre) => genre.id === value)?.label ?? value,
-  },
-  { name: "price", label: "Цена, ₽" },
-  { name: "rating", label: "Рейтинг", format: (value) => Number(value).toFixed(1) },
+  { name: "genre", label: "Жанр" },
+  { name: "price", label: "Цена" },
+  { name: "rating", label: "Рейтинг" },
   { name: "match_format", label: "Формат" },
   { name: "is_hot", label: "Хит", format: (value) => (value ? "Да" : "Нет") },
 ];
@@ -67,6 +67,7 @@ export function GamesAdminPage() {
     <EntityPage
       title="Игры"
       path="/games"
+      enableCover
       hint="После добавления игры нажмите «Обложка» в её строке. JPEG, PNG или WebP до 5 МиБ."
       fields={GAME_ADMIN_FIELDS}
       empty={EMPTY_GAME}
@@ -91,7 +92,7 @@ const SERVICE_ADMIN_FIELDS = [
 
 const EMPTY_SERVICE = {
   title: "",
-  icon: "",
+  icon: "monitor",
   description: "",
   price: "",
   duration_min: "",
@@ -128,13 +129,10 @@ const GAME_SERVICE_FIELDS = [
 const EMPTY_GAME_SERVICE = { game_id: "", service_id: "", session_time: "", room: "" };
 
 const GAME_SERVICE_COLUMNS = [
+  { name: "id", label: "ID" },
   { name: "game_title", label: "Игра" },
   { name: "service_title", label: "Услуга" },
-  {
-    name: "session_time",
-    label: "Время",
-    format: (value) => (value ? String(value).slice(0, 5) : ""),
-  },
+  { name: "session_time", label: "Время", format: (value) => value?.slice(0, 5) ?? value },
   { name: "room", label: "Зона" },
 ];
 
@@ -142,43 +140,21 @@ export function GameServicesAdminPage() {
   const games = useResource("/games");
   const services = useResource("/services");
 
-  if ((games.loading && games.items.length === 0) || (services.loading && services.items.length === 0)) {
-    return (
-      <div className="section-block admin-page page-enter">
-        <div className="skeleton-page" aria-hidden="true">
-          <span className="skeleton-bar skeleton-bar--title" />
-          <span className="skeleton-bar" />
-          <span className="skeleton-bar" />
-          <span className="skeleton-bar skeleton-bar--short" />
-        </div>
-      </div>
-    );
-  }
-
-  if (games.error || services.error) {
-    return (
-      <div className="section-block admin-page">
-        <p className="status-error">
-          Не удалось загрузить справочники: {games.error || services.error}
-        </p>
-      </div>
-    );
-  }
-
-  const fields = GAME_SERVICE_FIELDS.map((field) => ({
-    ...field,
-    options:
-      field.name === "game_id"
-        ? games.items.map((item) => ({ value: String(item.id), label: item.title }))
-        : field.name === "service_id"
-          ? services.items.map((item) => ({ value: String(item.id), label: item.title }))
-          : field.options ?? [],
-  }));
-
-  const hint =
-    games.items.length === 0 || services.items.length === 0
-      ? "Сначала добавьте хотя бы одну игру и одну услугу."
-      : "";
+  const fields = GAME_SERVICE_FIELDS.map((field) => {
+    if (field.name === "game_id") {
+      return {
+        ...field,
+        options: games.items.map((game) => ({ value: String(game.id), label: game.title })),
+      };
+    }
+    if (field.name === "service_id") {
+      return {
+        ...field,
+        options: services.items.map((service) => ({ value: String(service.id), label: service.title })),
+      };
+    }
+    return field;
+  });
 
   return (
     <EntityPage
@@ -187,7 +163,6 @@ export function GameServicesAdminPage() {
       fields={fields}
       empty={EMPTY_GAME_SERVICE}
       columns={GAME_SERVICE_COLUMNS}
-      hint={hint}
     />
   );
 }

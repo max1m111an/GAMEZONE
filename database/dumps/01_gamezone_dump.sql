@@ -3,7 +3,7 @@ BEGIN;
 SET LOCAL search_path = public, pg_catalog;
 
 -- ---------------------------------------------------------------------------
--- Схема
+-- TABLES
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS public.users (
@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.games (
     id SERIAL NOT NULL,
     user_id VARCHAR(36),
     title VARCHAR(100) NOT NULL,
+    cover_url VARCHAR(500),
     genre VARCHAR(30) NOT NULL,
     price INTEGER NOT NULL,
     rating NUMERIC(3, 1) NOT NULL,
@@ -106,6 +107,7 @@ CREATE TABLE IF NOT EXISTS public.club_checkins (
     guest_name VARCHAR(100) NOT NULL,
     game_title VARCHAR(100) NOT NULL,
     started_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    left_at TIMESTAMP WITH TIME ZONE,
     is_present BOOLEAN DEFAULT false NOT NULL,
     user_id VARCHAR(36),
     source VARCHAR(16) DEFAULT 'generated' NOT NULL,
@@ -117,7 +119,7 @@ CREATE TABLE IF NOT EXISTS public.club_checkins (
 CREATE INDEX IF NOT EXISTS ix_club_checkins_seat_code ON public.club_checkins (seat_code);
 
 -- ---------------------------------------------------------------------------
--- Данные: публичный каталог
+-- INSERT
 -- ---------------------------------------------------------------------------
 
 INSERT INTO public.games (id, user_id, title, genre, price, rating, match_format, is_hot) VALUES
