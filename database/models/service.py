@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, CheckConstraint, Integer, String, Text
+from sqlalchemy import ForeignKey, Boolean, CheckConstraint, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, int_pk
@@ -13,7 +13,7 @@ class ServiceModel(Base):
     )
 
     id: Mapped[int_pk]
-    user_id: Mapped[str | None] = mapped_column(String(36), index=True, default=None)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.user_id", ondelete="SET NULL"), index=True, default=None)
     title: Mapped[str] = mapped_column(String(100))
     icon: Mapped[str] = mapped_column(String(30))
     description: Mapped[str] = mapped_column(Text)

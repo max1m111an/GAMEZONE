@@ -13,10 +13,7 @@ from database import init_db
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    try:
-        await init_db()
-    except Exception as exc:
-        print(f"Error initializing the database: {exc}")
+    await init_db()
     yield
 
 

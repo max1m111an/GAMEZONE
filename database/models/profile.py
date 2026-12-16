@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import ForeignKey, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, int_pk
@@ -10,7 +10,7 @@ class ProfileModel(Base):
     __tablename__ = "profiles"
 
     id: Mapped[int_pk]
-    user_id: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id", ondelete="RESTRICT"), unique=True, index=True)
     email: Mapped[str | None] = mapped_column(String(255))
     full_name: Mapped[str | None] = mapped_column(String(100))
     phone: Mapped[str | None] = mapped_column(String(32))

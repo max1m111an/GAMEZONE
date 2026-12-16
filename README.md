@@ -113,7 +113,7 @@ FastAPI sends [DeepSeek Flash](https://api-docs.deepseek.com/) the question, up 
 
 Open **Администрирование → Мониторинг**. Each card shows the seat, zone, guest, game, elapsed time and arrival status. Select **Пришёл** to record an arrival and **Ушёл** to freeze the elapsed time. The next arrival starts a new timer. The tab fetches the latest snapshot every five seconds while open and displays the time of the last successful refresh.
 
-When `club_checkins` is empty, the first request generates six sample visits across zones A, B, C and VIP. It uses catalog games when available and fallback titles otherwise. PostgreSQL retains the sample visits and check-ins across polls and reloads. The monitor reads attendance independently of personal bookings.
+When `club_checkins` is empty, the first request generates six sample visits across zones A, B, C and VIP. Each visit references a catalog game when available and keeps a snapshot of its title. PostgreSQL retains the sample visits and check-ins across polls and reloads. The monitor reads attendance independently of personal bookings.
 
 ## API
 
@@ -262,6 +262,14 @@ make deps-export   # refresh requirements.txt from poetry.lock
 ```
 
 ### Seed data
+
+### User and attendance relationships
+
+The integer primary key users.id remains available for legacy accounts. The unique users.user_id stores the Supabase Auth ID for signed-in accounts and a generated UUID for local accounts. Profiles reference this key once per user. Games, services, bookings, favorites and club visits reference the same key. Supabase account contact data lives in profiles.
+
+For club_checkins, user_id identifies the guest when known, marked_by identifies the last person to change attendance, and game_id references games.id. Anonymous visits keep a null user_id.
+
+FastAPI migrates existing databases on startup under a transaction lock. It imports distinct user IDs from existing records and matches visits by exact game title. It never merges accounts by email or guest name.
 
 Any `*.sql` files placed in `database/dumps/` are executed by the PostgreSQL container on first initialization (empty DB volume only).
 

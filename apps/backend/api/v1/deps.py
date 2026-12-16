@@ -14,9 +14,12 @@ from urllib.request import Request, urlopen
 from anyio import to_thread
 from dotenv import load_dotenv
 from fastapi import Depends, Header, HTTPException, Path
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
+from database.models import UserModel
 
 load_dotenv()
 
@@ -107,8 +110,16 @@ async def get_token(
 BearerToken = Annotated[str, Depends(get_token)]
 
 
-async def get_auth_user(token: BearerToken) -> dict:
-    return await to_thread.run_sync(auth_user, token)
+async def get_auth_user(token: BearerToken, db: Annotated[AsyncSession, Depends(get_db)]) -> dict:
+    user = await to_thread.run_sync(auth_user, token)
+    # Профиль может ещё не существовать при первом бронировании или добавлении игры.
+    if await db.scalar(select(UserModel.id).filter_by(user_id=user["id"])) is None:
+        await db.execute(
+            insert(UserModel).values(user_id=user["id"])
+            .on_conflict_do_nothing(index_elements=[UserModel.user_id])
+        )
+        await db.commit()
+    return user
 
 
 AuthUser = Annotated[dict, Depends(get_auth_user)]

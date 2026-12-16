@@ -17,7 +17,7 @@ class GameServiceModel(Base):
     )
 
     id: Mapped[int_pk]
-    user_id: Mapped[str | None] = mapped_column(String(36), index=True, default=None)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.user_id", ondelete="RESTRICT"), index=True, default=None)
     game_id: Mapped[int] = mapped_column(
         ForeignKey("games.id", ondelete="RESTRICT"), index=True
     )

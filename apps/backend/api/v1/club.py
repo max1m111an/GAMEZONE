@@ -25,11 +25,12 @@ async def seed_if_empty(db: Database):
     await db.execute(text("SELECT pg_advisory_xact_lock(hashtext('gamezone.club.seed'))"))
     if await db.scalar(select(ClubCheckinModel.id).limit(1)) is not None:
         return
-    titles = (await db.scalars(select(GameModel.title))).all() or ["Dota 2", "CS2", "Minecraft"]
+    games = (await db.execute(select(GameModel.id, GameModel.title))).all() or [(None, "Без игры")]
     now = datetime.now(timezone.utc)
     for seat, room, name in SEATS:
+        game_id, title = choice(games)
         db.add(ClubCheckinModel(
-            seat_code=seat, room=room, guest_name=name, game_title=choice(titles),
+            seat_code=seat, room=room, guest_name=name, game_id=game_id, game_title=title,
             started_at=now - timedelta(minutes=randint(5, 180)),
         ))
     await db.flush()
@@ -63,6 +64,8 @@ async def checkin(id: RecordId, user_id: CurrentUserId, db: Database) -> Checkin
     if row.left_at is not None:
         row.started_at = datetime.now(timezone.utc)
         row.left_at = None
+    if not row.is_present:
+        row.marked_by = user_id
     row.is_present = True
     await db.commit()
     return snapshot(row)
@@ -75,6 +78,7 @@ async def checkout(id: RecordId, user_id: CurrentUserId, db: Database) -> Checki
         raise HTTPException(404, "Место не найдено")
     if row.is_present:
         row.left_at = datetime.now(timezone.utc)
+        row.marked_by = user_id
         row.is_present = False
     elif row.left_at is None:
         raise HTTPException(409, "Сначала отметьте приход")

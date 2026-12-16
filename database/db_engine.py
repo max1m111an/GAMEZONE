@@ -5,9 +5,10 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy import URL, inspect
+from sqlalchemy import URL
 from dotenv import load_dotenv
 from .models import Base
+from .user_links import prepare_users, migrate_links
 
 load_dotenv()
 
@@ -46,4 +47,8 @@ async def init_db():
         if conn.dialect.name == "postgresql":
             await conn.exec_driver_sql("SELECT pg_advisory_xact_lock(hashtext('gamezone.init_db'))")
 
+            await conn.run_sync(prepare_users)
+
         await conn.run_sync(Base.metadata.create_all)
+        if conn.dialect.name == "postgresql":
+            await conn.run_sync(migrate_links)

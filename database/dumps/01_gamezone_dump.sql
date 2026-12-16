@@ -8,9 +8,10 @@ SET LOCAL search_path = public, pg_catalog;
 
 CREATE TABLE IF NOT EXISTS public.users (
     id SERIAL NOT NULL,
-    username VARCHAR(150) NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    password VARCHAR(255) NOT NULL,
+    user_id VARCHAR(36) NOT NULL DEFAULT gen_random_uuid()::text UNIQUE,
+    username VARCHAR(150),
+    email VARCHAR(255),
+    password VARCHAR(255),
     PRIMARY KEY (id)
 );
 
@@ -19,7 +20,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON public.users (email);
 
 CREATE TABLE IF NOT EXISTS public.games (
     id SERIAL NOT NULL,
-    user_id VARCHAR(36),
+    user_id VARCHAR(36) REFERENCES public.users(user_id) ON DELETE SET NULL,
     title VARCHAR(100) NOT NULL,
     cover_url VARCHAR(500),
     genre VARCHAR(30) NOT NULL,
@@ -37,7 +38,7 @@ CREATE INDEX IF NOT EXISTS ix_games_user_id ON public.games (user_id);
 
 CREATE TABLE IF NOT EXISTS public.services (
     id SERIAL NOT NULL,
-    user_id VARCHAR(36),
+    user_id VARCHAR(36) REFERENCES public.users(user_id) ON DELETE SET NULL,
     title VARCHAR(100) NOT NULL,
     icon VARCHAR(30) NOT NULL,
     description TEXT NOT NULL,
@@ -52,7 +53,7 @@ CREATE INDEX IF NOT EXISTS ix_services_user_id ON public.services (user_id);
 
 CREATE TABLE IF NOT EXISTS public.game_services (
     id SERIAL NOT NULL,
-    user_id VARCHAR(36),
+    user_id VARCHAR(36) REFERENCES public.users(user_id) ON DELETE RESTRICT,
     game_id INTEGER NOT NULL,
     service_id INTEGER NOT NULL,
     session_date DATE,
@@ -74,7 +75,7 @@ CREATE INDEX IF NOT EXISTS ix_game_services_service_id ON public.game_services (
 
 CREATE TABLE IF NOT EXISTS public.profiles (
     id SERIAL NOT NULL,
-    user_id VARCHAR(36) NOT NULL,
+    user_id VARCHAR(36) NOT NULL REFERENCES public.users(user_id) ON DELETE RESTRICT,
     email VARCHAR(255),
     full_name VARCHAR(100),
     phone VARCHAR(32),
@@ -88,7 +89,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ix_profiles_user_id ON public.profiles (user_i
 
 CREATE TABLE IF NOT EXISTS public.favorites (
     id SERIAL NOT NULL,
-    user_id VARCHAR(36) NOT NULL,
+    user_id VARCHAR(36) NOT NULL REFERENCES public.users(user_id) ON DELETE RESTRICT,
     game_id INTEGER NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
     PRIMARY KEY (id),
@@ -105,17 +106,21 @@ CREATE TABLE IF NOT EXISTS public.club_checkins (
     seat_code VARCHAR(32) NOT NULL,
     room VARCHAR(100) NOT NULL,
     guest_name VARCHAR(100) NOT NULL,
+    game_id INTEGER REFERENCES public.games(id) ON DELETE SET NULL,
+    marked_by VARCHAR(36) REFERENCES public.users(user_id) ON DELETE SET NULL,
     game_title VARCHAR(100) NOT NULL,
     started_at TIMESTAMP WITH TIME ZONE NOT NULL,
     left_at TIMESTAMP WITH TIME ZONE,
     is_present BOOLEAN DEFAULT false NOT NULL,
-    user_id VARCHAR(36),
+    user_id VARCHAR(36) REFERENCES public.users(user_id) ON DELETE SET NULL,
     source VARCHAR(16) DEFAULT 'generated' NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT ck_club_checkins_source CHECK (source IN ('generated', 'manual'))
 );
 
+CREATE INDEX IF NOT EXISTS ix_club_checkins_user_id ON public.club_checkins (user_id);
+CREATE INDEX IF NOT EXISTS ix_club_checkins_game_id ON public.club_checkins (game_id);
 CREATE INDEX IF NOT EXISTS ix_club_checkins_seat_code ON public.club_checkins (seat_code);
 
 -- ---------------------------------------------------------------------------
@@ -162,6 +167,9 @@ INSERT INTO public.club_checkins
     (5, 'VIP-01', 'VIP-зона', 'Роман', 'Valorant', now() - interval '85 minutes', TRUE, NULL, 'generated'),
     (6, 'VIP-02', 'VIP-зона', 'Максим', 'GTA V', now() - interval '12 minutes', FALSE, NULL, 'generated')
 ON CONFLICT DO NOTHING;
+
+UPDATE public.club_checkins AS c SET game_id = g.id
+FROM public.games AS g WHERE c.game_id IS NULL AND c.game_title = g.title;
 
 SELECT setval(pg_get_serial_sequence('public.games', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM public.games), 1), true);
 SELECT setval(pg_get_serial_sequence('public.services', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM public.services), 1), true);
