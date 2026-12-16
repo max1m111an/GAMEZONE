@@ -10,19 +10,24 @@ DC_BACK        := docker compose -f $(COMPOSE_BACK)
 DC_ALL         := docker compose
 
 # Dependency control
+ifeq ($(OS),Windows_NT)
 PYTHON         ?= python
-VENV           := .venv
 VENV_PY        := $(VENV)/Scripts/python.exe
+else
+PYTHON         ?= python3
+VENV_PY        := $(VENV)/bin/python
+endif
+VENV           := .venv
 FRONTEND_DIR   := apps/frontend
 
 # --- Команды ------------------------------------------------------------------
 .PHONY: help
 help: ## Show available commands
-	@powershell -NoProfile -Command "Get-Content $(MAKEFILE_LIST) | Select-String '^[a-zA-Z_-]+:.*?## .*$$' | ForEach-Object { $$parts = $$_ -split ':.*?## ', 2; Write-Host ('  {0,-20} {1}' -f $$parts[0], $$parts[1]) }"
+	@$(PYTHON) -c "import re; lines=open('Makefile',encoding='utf-8'); ms=[re.match(r'^([a-zA-Z_-]+):.*?## (.*)$$',l) for l in lines]; [print('  {:<20} {}'.format(m.group(1),m.group(2))) for m in ms if m]"
 
 .PHONY: ensure-env
 ensure-env: ## Create .env from .env.example if missing
-	@powershell -NoProfile -Command "if (!(Test-Path '.env')) { Copy-Item '.env.example' '.env'; Write-Host 'Created .env from .env.example' }"
+	@$(PYTHON) -c "import shutil, os; os.path.exists('.env') or (shutil.copyfile('.env.example','.env'), print('Created .env from .env.example'))"
 
 # --- Backend ------------------------------------------------------------------
 .PHONY: back-up

@@ -21,7 +21,6 @@ services:
     volumes:
       - ./apps/backend:/app/apps/backend
       - ./database:/app/database
-      - ./uploads:/app/uploads
     networks:
       - app_network
     healthcheck:
@@ -50,7 +49,7 @@ services:
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # - postgres_data:/var/lib/postgresql/data
       - ./database/dumps:/docker-entrypoint-initdb.d:ro
     networks:
       - app_network
@@ -103,5 +102,5 @@ networks:
   app_network:
     driver: bridge
 
-volumes:
-  postgres_data:
+# volumes:
+#   postgres_data:
