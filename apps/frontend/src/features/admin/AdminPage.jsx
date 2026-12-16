@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useAuth } from "../auth/AuthProvider.jsx";
+import { getAccessToken } from "../auth/authClient.js";
 import ClubMonitor from "./ClubMonitor.jsx";
-import { buildSqlDump, downloadSql } from "./sqlDump.js";
+import { downloadDump } from "./sqlDump.js";
 import { GamesAdminPage, GameServicesAdminPage, ServicesAdminPage } from "./tables.jsx";
 
 const ADMIN_TABS = [
@@ -11,6 +13,7 @@ const ADMIN_TABS = [
 ];
 
 export default function AdminPage() {
+  const { session } = useAuth();
   const [table, setTable] = useState("games");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -19,8 +22,8 @@ export default function AdminPage() {
     setBusy(true);
     setMessage("Формируем SQL дамп…");
     try {
-      const sql = await buildSqlDump();
-      downloadSql(`gamezone-${new Date().toISOString().slice(0, 10)}.sql`, sql);
+      const token = await getAccessToken(session?.user?.id);
+      await downloadDump(token);
       setMessage("SQL дамп скачан.");
     } catch (err) {
       setMessage(`Не удалось собрать дамп: ${err.message}`);
